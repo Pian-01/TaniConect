@@ -1,0 +1,142 @@
+.komunitas-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 40px;
+  max-width: 900px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e3a2f;
+  margin-bottom: 4px;
+}
+
+.page-header p {
+  font-size: 14px;
+  color: #7f8c8d;
+}
+
+.btn-create-post {
+  background-color: #27ae60;
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-create-post:hover {
+  background-color: #219653;
+}
+
+.post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.post-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  border: 1px solid #eaeaea;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.avatar-circle.green { background-color: #27ae60; }
+.avatar-circle.orange { background-color: #e67e22; }
+
+.author-info {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.author-info h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.author-info span {
+  font-size: 12px;
+  color: #7f8c8d;
+}
+
+.topic-badge {
+  background-color: #e8f8f0;
+  color: #27ae60;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.post-content h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #2c3e50;
+  margin-bottom: 6px;
+}
+
+.post-content p {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.5;
+}
+
+.post-footer {
+  display: flex;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.action-btn {
+  background: transparent;
+  border: none;
+  color: #5a6570;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.action-btn:hover {
+  background-color: #f4f7f5;
+  color: #27ae60;
+}

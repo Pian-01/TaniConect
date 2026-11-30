@@ -1,0 +1,97 @@
+.harga-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 40px;
+  max-width: 1000px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e3a2f;
+  margin-bottom: 4px;
+}
+
+.page-header p {
+  font-size: 14px;
+  color: #7f8c8d;
+}
+
+.update-info {
+  font-size: 13px;
+  color: #7f8c8d;
+  background: #ffffff;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #eaeaea;
+}
+
+.table-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #eaeaea;
+  overflow: hidden;
+}
+
+.commodity-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.commodity-table th {
+  background-color: #f9fbf9;
+  color: #5a6570;
+  font-weight: 600;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eaeaea;
+}
+
+.commodity-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #333;
+}
+
+.commodity-table tr:last-child td {
+  border-bottom: none;
+}
+
+.commodity-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot.red { background-color: #e74c3c; }
+.dot.yellow { background-color: #f39c12; }
+.dot.green { background-color: #27ae60; }
+
+.text-up { color: #27ae60; font-weight: 600; }
+.text-down { color: #e74c3c; font-weight: 600; }
+.text-stable { color: #7f8c8d; }
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.up { background: #e8f8f0; color: #27ae60; }
+.badge.down { background: #fdecea; color: #e74c3c; }
+.badge.stable { background: #f4f6f5; color: #7f8c8d; }
