@@ -36,11 +36,13 @@
 
     <hr class="divider-line" />
 
-    <div class="user-profile-mini">
-      <div class="avatar-placeholder">AI</div>
+    <div class="user-profile-mini" routerLink="/pengaturan" style="cursor: pointer;">
+      <div class="avatar-placeholder">{{ authService.userInitials() }}</div>
       <div class="user-info">
-        <span class="name">Alfian Ishaq</span>
-        <span class="role">Petani Muda</span>
+        <span class="name">{{ authService.currentUser()?.name || 'Pengguna' }}</span>
+        <span class="role">
+          {{ authService.activeRole() === 'FARMER' ? 'Petani' : 'Pembeli' }}
+        </span>
       </div>
       <span class="dropdown-arrow">⌄</span>
     </div>

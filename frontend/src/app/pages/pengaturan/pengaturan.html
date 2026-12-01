@@ -1,50 +1,152 @@
 <div class="settings-container">
-  <!-- Header Halaman -->
-  <div class="page-header">
-    <h2>Pengaturan Akun</h2>
-    <p>Kelola informasi profil, preferensi notifikasi, dan keamanan akun Anda.</p>
-  </div>
-
-  <!-- Konten Pengaturan -->
-  <div class="settings-grid">
-    <!-- Navigasi Tab Pengaturan -->
-    <div class="settings-nav">
-      <button class="nav-tab active">👤 Profil Pengguna</button>
-      <button class="nav-tab">🔔 Notifikasi</button>
-      <button class="nav-tab">🔒 Keamanan & Sandi</button>
-      <button class="nav-tab">🌾 Preferensi Tani</button>
+  <div class="settings-header">
+    <div>
+      <h1>Pengaturan & Profil</h1>
+      <p>Kelola informasi akun, mode peran aktif, dan profil lahan pertanian Anda.</p>
     </div>
 
-    <!-- Panel Form Pengaturan -->
-    <div class="settings-panel">
-      <div class="panel-section">
-        <h3>Informasi Profil</h3>
-        <p class="section-desc">Perbarui informasi data diri dan lokasi lahan pertanian Anda.</p>
-        
-        <div class="form-group">
-          <label>Nama Lengkap</label>
-          <input type="text" value="Reifan" />
-        </div>
+    @if (successMessage()) {
+      <div class="toast-success">
+        ✅ {{ successMessage() }}
+      </div>
+    }
+  </div>
 
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" value="reifan@gmail.com" />
+  @if (authService.currentUser(); as user) {
+    <!-- Kartu Ringkasan & Simulasi Pengalih Role (Tabel: users, roles, user_roles) -->
+    <div class="card profile-summary-card">
+      <div class="profile-identity">
+        <div class="avatar-large">{{ authService.userInitials() }}</div>
+        <div class="identity-details">
+          <div class="name-row">
+            <h2>{{ user.name }}</h2>
+            <span class="badge-status">{{ user.status }}</span>
+          </div>
+          <p class="username-text">@{{ user.username }} • {{ user.email }}</p>
+          <div class="roles-list">
+            <span class="role-label">Peran Terdaftar:</span>
+            @for (r of user.roles; track r) {
+              <span class="role-chip">{{ r }}</span>
+            }
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label>Nomor Telepon / WhatsApp</label>
-          <input type="text" value="081234567890" />
-        </div>
-
-        <div class="form-group">
-          <label>Lokasi / Wilayah Lahan</label>
-          <input type="text" value="Lumajang, Jawa Timur" />
-        </div>
-
-        <div class="form-actions">
-          <button class="btn-save">Simpan Perubahan</button>
+      <div class="role-switcher-box">
+        <span class="switcher-title">Mode Tampilan Aktif:</span>
+        <div class="switcher-buttons">
+          <button
+            type="button"
+            class="switch-btn"
+            [class.active]="authService.activeRole() === 'FARMER'"
+            (click)="onSwitchRole('FARMER')"
+          >
+            🌱 Mode Petani
+          </button>
+          <button
+            type="button"
+            class="switch-btn"
+            [class.active]="authService.activeRole() === 'BUYER'"
+            (click)="onSwitchRole('BUYER')"
+          >
+            🛒 Mode Pembeli
+          </button>
         </div>
       </div>
     </div>
-  </div>
+
+    <div class="forms-grid">
+      <!-- Form 1: Data Akun Pengguna (Tabel 2.1: users) -->
+      <form class="card form-card" (ngSubmit)="saveAccount()">
+        <div class="card-title">
+          <h3>Informasi Akun</h3>
+          <span class="table-tag">Tabel: users</span>
+        </div>
+
+        <div class="form-group">
+          <label for="name">Nama Lengkap</label>
+          <input id="name" type="text" [(ngModel)]="name" name="name" required />
+        </div>
+
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" type="text" [(ngModel)]="username" name="username" required />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Alamat Email</label>
+          <input id="email" type="email" [(ngModel)]="email" name="email" required />
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Nomor Telepon / WhatsApp</label>
+          <input id="phone" type="text" [(ngModel)]="phone" name="phone" placeholder="08..." />
+        </div>
+
+        <button type="submit" class="btn-primary">Simpan Perubahan Akun</button>
+      </form>
+
+      <!-- Form 2: Profil Lahan Petani (Tabel 2.5: farmer_profiles & 2.4: districts) -->
+      <form class="card form-card" (ngSubmit)="saveFarmerProfile()">
+        <div class="card-title">
+          <div>
+            <h3>Profil Lahan Petani</h3>
+            <span class="table-tag">Tabel: farmer_profiles & districts</span>
+          </div>
+          @if (user.farmer_profile; as fp) {
+            <span
+              class="verification-badge"
+              [class.verified]="fp.verification_status === 'VERIFIED'"
+            >
+              {{ fp.verification_status === 'VERIFIED' ? '✔ Terverifikasi' : '⏳ Menunggu Verifikasi' }}
+            </span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="farmName">Nama Kebun / Lahan</label>
+          <input
+            id="farmName"
+            type="text"
+            [(ngModel)]="farmName"
+            name="farmName"
+            placeholder="Contoh: Kebun Subur Makmur"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="district">Wilayah Kecamatan (District)</label>
+          <select id="district" [(ngModel)]="districtId" name="districtId">
+            @for (d of authService.districts(); track d.id) {
+              <option [value]="d.id">{{ d.name }} — {{ d.city }}, {{ d.province }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Alamat Lengkap Lahan</label>
+          <input
+            id="address"
+            type="text"
+            [(ngModel)]="address"
+            name="address"
+            placeholder="Nama jalan, desa, RT/RW"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="bio">Deskripsi / Komoditas Unggulan</label>
+          <textarea
+            id="bio"
+            rows="3"
+            [(ngModel)]="bio"
+            name="bio"
+            placeholder="Ceritakan hasil tani utama Anda..."
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary">Simpan Profil Petani</button>
+      </form>
+    </div>
+  }
 </div>

@@ -5,14 +5,14 @@
   </div>
 
   <div class="header-actions">
-    <button class="icon-btn notification-btn" aria-label="Notifikasi">
+    <button class="icon-btn notification-btn" aria-label="Notifikasi" routerLink="/notifikasi">
       <span class="bell-icon">🔔</span>
       <span class="notif-dot"></span>
     </button>
 
-    <div class="user-profile">
-      <div class="avatar-placeholder">AI</div>
-      <span class="user-name">Alfian Ishaq</span>
+    <div class="user-profile" routerLink="/pengaturan" style="cursor: pointer;">
+      <div class="avatar-placeholder">{{ authService.userInitials() }}</div>
+      <span class="user-name">{{ authService.currentUser()?.name || 'Pengguna' }}</span>
     </div>
   </div>
 </header>
