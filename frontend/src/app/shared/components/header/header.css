@@ -94,3 +94,22 @@
   font-weight: 600;
   color: #333;
 }
+
+.search-box .search-icon {
+  width: 18px;
+  height: 18px;
+  color: #7f8c8d;
+  flex-shrink: 0;
+}
+
+.notification-btn .bell-icon {
+  width: 20px;
+  height: 20px;
+  color: #3f7a5e;
+  display: block;
+  transition: color 0.2s ease;
+}
+
+.notification-btn:hover .bell-icon {
+  color: #14532d;
+}

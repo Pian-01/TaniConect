@@ -14,15 +14,32 @@
 .logo-container {
   padding: 0 12px;
   margin-bottom: 28px;
-}
-
-.logo-container h2 {
-  color: #1e3a2f;
-  font-size: 20px;
-  font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: 30px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.brand-tani {
+  color: #2e7d32;
+}
+
+.brand-connect {
+  color: #1f2937;
 }
 
 .menu-list {
@@ -61,6 +78,22 @@
   background-color: #e8f8f0;
   color: #1e8449;
   font-weight: 600;
+}
+
+.menu-item .icon {
+  width: 20px;
+  height: 20px;
+  color: #3f7a5e;
+  flex-shrink: 0;
+  transition: color 0.2s ease;
+}
+
+.menu-item:hover .icon {
+  color: #27ae60;
+}
+
+.menu-item.active .icon {
+  color: #14532d;
 }
 
 .badge {

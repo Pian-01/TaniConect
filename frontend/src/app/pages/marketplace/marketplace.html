@@ -1,78 +1,180 @@
 <div class="marketplace-container">
-  <!-- Header Halaman -->
-  <div class="page-header">
+  <!-- Header Halaman & Tombol Jual Produk -->
+  <div class="marketplace-header">
     <div>
-      <h2>Marketplace Pertanian</h2>
-      <p>Temukan produk hasil panen segar langsung dari petani lokal terpercaya.</p>
+      <h2>Marketplace Hasil Tani</h2>
+      <p>Belanja hasil panen segar langsung dari petani lokal dengan harga transparan.</p>
     </div>
-    <button class="btn-add">+ Jual Produk</button>
+
+    @if (isFarmer()) {
+      <button class="btn-jual" (click)="openAddModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Jual Produk</span>
+      </button>
+    }
   </div>
 
-  <!-- Filter Kategori -->
-  <div class="filter-categories">
-    <button class="filter-btn active">Semua</button>
-    <button class="filter-btn">Sayuran</button>
-    <button class="filter-btn">Buah-buahan</button>
-    <button class="filter-btn">Padi & Biji-bijian</button>
-    <button class="filter-btn">Alat & Pupuk</button>
+  <!-- Bar Pencarian & Filter Kategori -->
+  <div class="filter-section">
+    <div class="market-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        placeholder="Cari komoditas, nama produk, petani, atau kecamatan..."
+        [ngModel]="marketplaceService.searchQuery()"
+        (ngModelChange)="onSearchChange($event)"
+      />
+    </div>
+
+    <div class="category-pills">
+      <button
+        class="pill-btn"
+        [class.active]="marketplaceService.selectedCategoryId() === null"
+        (click)="selectCategory(null)"
+      >
+        Semua Produk
+      </button>
+
+      @for (cat of categories(); track cat.id) {
+        <button
+          class="pill-btn"
+          [class.active]="marketplaceService.selectedCategoryId() === cat.id"
+          (click)="selectCategory(cat.id)"
+        >
+          {{ cat.name }}
+        </button>
+      }
+    </div>
   </div>
 
   <!-- Grid Produk -->
-  <div class="product-grid">
-    <!-- Produk 1 -->
-    <div class="product-card">
-      <div class="product-img p1"></div>
-      <div class="product-body">
-        <span class="product-category">Sayuran Segar</span>
-        <h3>Cabai Rawit Merah (1 kg)</h3>
-        <div class="product-price">Rp 35.000</div>
-        <div class="product-meta">
-          <span class="farmer">👤 Pak Budi (Lumajang)</span>
-          <button class="btn-buy">Beli</button>
-        </div>
-      </div>
-    </div>
+  @if (filteredListings().length > 0) {
+    <div class="product-grid">
+      @for (item of filteredListings(); track item.id) {
+        <div class="product-card">
+          <div class="product-image-wrapper">
+            <img [src]="item.image_url" [alt]="item.title" />
+            <span class="category-badge">{{ item.category_name }}</span>
+          </div>
 
-    <!-- Produk 2 -->
-    <div class="product-card">
-      <div class="product-img p2"></div>
-      <div class="product-body">
-        <span class="product-category">Padi & Biji</span>
-        <h3>Beras Organik Ramos (5 kg)</h3>
-        <div class="product-price">Rp 68.000</div>
-        <div class="product-meta">
-          <span class="farmer">👤 Kelompok Tani Makmur</span>
-          <button class="btn-buy">Beli</button>
-        </div>
-      </div>
-    </div>
+          <div class="product-body">
+            <div class="commodity-label">{{ item.commodity_name }}</div>
+            <h3 class="product-title">{{ item.title }}</h3>
 
-    <!-- Produk 3 -->
-    <div class="product-card">
-      <div class="product-img p3"></div>
-      <div class="product-body">
-        <span class="product-category">Buah-buahan</span>
-        <h3>Jeruk Manis Lokal (1 kg)</h3>
-        <div class="product-price">Rp 18.000</div>
-        <div class="product-meta">
-          <span class="farmer">👤 Siti Aminah</span>
-          <button class="btn-buy">Beli</button>
-        </div>
-      </div>
-    </div>
+            <div class="price-row">
+              <span class="price">Rp {{ item.price | number:'1.0-0' }}</span>
+              <span class="unit">/ {{ item.unit }}</span>
+            </div>
 
-    <!-- Produk 4 -->
-    <div class="product-card">
-      <div class="product-img p4"></div>
-      <div class="product-body">
-        <span class="product-category">Pupuk & Alat</span>
-        <h3>Pupuk Organik Cair (1 Liter)</h3>
-        <div class="product-price">Rp 45.000</div>
-        <div class="product-meta">
-          <span class="farmer">👤 Tani Jaya Store</span>
-          <button class="btn-buy">Beli</button>
+            <div class="meta-info">
+              <span class="farmer-location">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+                </svg>
+                {{ item.district_name }}
+              </span>
+              <span class="stock-info">Stok: {{ item.stock }} {{ item.unit }}</span>
+            </div>
+
+            <div class="farmer-row">
+              <span class="farmer-name">Oleh: <strong>{{ item.farmer_name }}</strong></span>
+              <span class="min-order">Min. {{ item.min_order }} {{ item.unit }}</span>
+            </div>
+
+            <div class="card-actions">
+              <button class="btn-chat" (click)="chatPetani(item)">Chat</button>
+              <button class="btn-beli" (click)="beliProduk(item)">Beli Sekarang</button>
+            </div>
+          </div>
         </div>
+      }
+    </div>
+  } @else {
+    <div class="empty-state">
+      <h3>Produk tidak ditemukan</h3>
+      <p>Coba ubah kata kunci pencarian atau pilih kategori komoditas lainnya.</p>
+    </div>
+  }
+
+  <!-- Modal Tambah Produk (Khusus Petani) -->
+  @if (showAddModal()) {
+    <div class="modal-backdrop" (click)="closeAddModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Jual Hasil Panen Baru</h3>
+          <button class="close-btn" (click)="closeAddModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="submitNewListing()" class="modal-form">
+          <div class="form-group">
+            <label>Jenis Komoditas *</label>
+            <select [(ngModel)]="newCommodityId" name="commodityId" required>
+              @for (comm of commodities(); track comm.id) {
+                <option [value]="comm.id">{{ comm.name }} (satuan: {{ comm.unit }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Judul Penawaran Produk *</label>
+            <input
+              type="text"
+              [(ngModel)]="newTitle"
+              name="title"
+              placeholder="Contoh: Cabai Merah Keriting Segar Baru Petik"
+              required
+            />
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Harga (Rp) *</label>
+              <input type="number" [(ngModel)]="newPrice" name="price" placeholder="35000" required />
+            </div>
+
+            <div class="form-group">
+              <label>Stok Tersedia *</label>
+              <input type="number" [(ngModel)]="newStock" name="stock" placeholder="100" required />
+            </div>
+
+            <div class="form-group">
+              <label>Min. Order</label>
+              <input type="number" [(ngModel)]="newMinOrder" name="minOrder" placeholder="1" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>URL Foto Produk (Opsional)</label>
+            <input
+              type="text"
+              [(ngModel)]="newImageUrl"
+              name="imageUrl"
+              placeholder="https://... (kosongkan untuk gambar default)"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Deskripsi Kualitas & Panen</label>
+            <textarea
+              rows="3"
+              [(ngModel)]="newDescription"
+              name="description"
+              placeholder="Jelaskan kondisi panen, kualitas grade, atau jadwal pengiriman..."
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="closeAddModal()">Batal</button>
+            <button type="submit" class="btn-submit">Terbitkan Produk</button>
+          </div>
+        </form>
       </div>
     </div>
-  </div>
+  }
 </div>
