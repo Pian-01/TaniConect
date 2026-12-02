@@ -1,0 +1,103 @@
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-logo">🌾</span>
+      <h1>Daftar Akun TaniConnect</h1>
+      <p>Bergabung bersama ekosistem petani dan pembeli hasil pertanian langsung.</p>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert-error">⚠️ {{ errorMessage() }}</div>
+    }
+
+    <form (ngSubmit)="onRegister()" class="auth-form">
+      <div class="form-group">
+        <label>Daftar Sebagai (Role Utama)</label>
+        <div class="role-selector">
+          <button
+            type="button"
+            class="role-option"
+            [class.active]="role === 'FARMER'"
+            (click)="role = 'FARMER'"
+          >
+            🌱 Petani (Jual Panen)
+          </button>
+          <button
+            type="button"
+            class="role-option"
+            [class.active]="role === 'BUYER'"
+            (click)="role = 'BUYER'"
+          >
+            🛒 Pembeli (Cari Produk)
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="name">Nama Lengkap</label>
+        <input
+          id="name"
+          type="text"
+          [(ngModel)]="name"
+          name="name"
+          placeholder="Contoh: Budi Santoso"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          type="text"
+          [(ngModel)]="username"
+          name="username"
+          placeholder="Contoh: budi_tani"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Alamat Email</label>
+        <input
+          id="email"
+          type="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="nama@email.com"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Nomor Telepon / WhatsApp (Opsional)</label>
+        <input
+          id="phone"
+          type="text"
+          [(ngModel)]="phone"
+          name="phone"
+          placeholder="081234567890"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Kata Sandi</label>
+        <input
+          id="password"
+          type="password"
+          [(ngModel)]="password"
+          name="password"
+          placeholder="Minimal 6 karakter"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn-submit">Buat Akun Sekarang</button>
+    </form>
+
+    <div class="auth-footer">
+      Sudah memiliki akun?
+      <a routerLink="/login">Masuk di sini</a>
+    </div>
+  </div>
+</div>

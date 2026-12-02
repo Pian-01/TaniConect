@@ -1,13 +1,21 @@
-<div class="app-layout">
-  <!-- Sidebar di kiri -->
-  <app-sidebar></app-sidebar>
+@if (isAuthPage()) {
+  <!-- Tampilan penuh tanpa Sidebar dan Header untuk Login / Register -->
+  <main class="auth-full-layout">
+    <router-outlet></router-outlet>
+  </main>
+} @else {
+  <!-- Layout utama aplikasi dengan Sidebar dan Header -->
+  <div class="app-layout">
+    <!-- Sidebar di kiri -->
+    <app-sidebar></app-sidebar>
 
-  <!-- Area Kanan (Header + Konten) -->
-  <div class="content-wrapper">
-    <app-header></app-header>
-    
-    <main class="main-content">
-      <router-outlet></router-outlet>
-    </main>
+    <!-- Area Kanan (Header + Konten) -->
+    <div class="content-wrapper">
+      <app-header></app-header>
+
+      <main class="main-content">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
   </div>
-</div>
+}

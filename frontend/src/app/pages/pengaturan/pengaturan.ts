@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { RoleName } from '../../models/user.model';
 
@@ -13,6 +14,7 @@ import { RoleName } from '../../models/user.model';
 })
 export class Pengaturan implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   // State form Tabel 2.1: users
   name = '';
@@ -69,6 +71,11 @@ export class Pengaturan implements OnInit {
       bio: this.bio,
     });
     this.showToast('Profil lahan petani berhasil disimpan!');
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 
   private showToast(msg: string): void {

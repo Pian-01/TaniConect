@@ -1,0 +1,68 @@
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-logo">🌱</span>
+      <h1>Masuk ke TaniConnect</h1>
+      <p>Akses marketplace, komunitas tani, dan pantau harga komoditas terkini.</p>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert-error">⚠️ {{ errorMessage() }}</div>
+    }
+
+    <form (ngSubmit)="onLogin()" class="auth-form">
+      <div class="form-group">
+        <label for="email">Alamat Email</label>
+        <input
+          id="email"
+          type="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="nama@email.com"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Kata Sandi</label>
+        <input
+          id="password"
+          type="password"
+          [(ngModel)]="password"
+          name="password"
+          placeholder="Masukkan kata sandi"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Masuk Sebagai (Simulasi Role)</label>
+        <div class="role-selector">
+          <button
+            type="button"
+            class="role-option"
+            [class.active]="selectedRole === 'FARMER'"
+            (click)="selectedRole = 'FARMER'"
+          >
+            🌱 Petani (FARMER)
+          </button>
+          <button
+            type="button"
+            class="role-option"
+            [class.active]="selectedRole === 'BUYER'"
+            (click)="selectedRole = 'BUYER'"
+          >
+            🛒 Pembeli (BUYER)
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Masuk Sekarang</button>
+    </form>
+
+    <div class="auth-footer">
+      Belum punya akun TaniConnect?
+      <a routerLink="/register">Daftar di sini</a>
+    </div>
+  </div>
+</div>

@@ -7,6 +7,8 @@ import { Chat } from './pages/chat/chat';
 import { Notifikasi } from './pages/notifikasi/notifikasi';
 import { Pengaturan } from './pages/pengaturan/pengaturan';
 import { Bantuan } from './pages/bantuan/bantuan';
+import { Login } from './pages/login/login';
+import { Register } from './pages/register/register';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'beranda', pathMatch: 'full' },
@@ -18,4 +20,6 @@ export const routes: Routes = [
   { path: 'notifikasi', component: Notifikasi },
   { path: 'pengaturan', component: Pengaturan },
   { path: 'bantuan', component: Bantuan },
+  { path: 'login', component: Login },
+  { path: 'register', component: Register },
 ];
