@@ -1,59 +1,175 @@
-<div class="komunitas-container">
-  <!-- Header Halaman -->
+<div class="community-page">
   <div class="page-header">
     <div>
-      <h2>Komunitas Petani</h2>
-      <p>Tempat berbagi pengalaman, solusi hama, dan diskusi sesama petani.</p>
+      <h2>Forum Komunitas Tani</h2>
+      <p>Berbagi pengalaman budidaya, solusi hama, dan peluang kemitraan antarpetani & pembeli.</p>
     </div>
-    <button class="btn-create-post">+ Buat Diskusi Baru</button>
+
+    <button class="btn-create-post" (click)="showPostModal.set(true)">
+      + Buat Diskusi Baru
+    </button>
+  </div>
+
+  <!-- Pencarian & Filter Topik -->
+  <div class="filter-panel">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        placeholder="Cari topik diskusi, masalah tanaman, atau nama anggota..."
+        [ngModel]="communityService.searchQuery()"
+        (ngModelChange)="communityService.searchQuery.set($event)"
+      />
+    </div>
+
+    <div class="topic-pills">
+      <button
+        class="pill"
+        [class.active]="communityService.selectedTopic() === 'SEMUA'"
+        (click)="communityService.selectedTopic.set('SEMUA')"
+      >
+        Semua Topik
+      </button>
+      @for (topic of topics; track topic) {
+        <button
+          class="pill"
+          [class.active]="communityService.selectedTopic() === topic"
+          (click)="communityService.selectedTopic.set(topic)"
+        >
+          {{ topic }}
+        </button>
+      }
+    </div>
   </div>
 
   <!-- Daftar Postingan Diskusi -->
-  <div class="post-list">
-    <!-- Postingan 1 -->
-    <div class="post-card">
-      <div class="post-header">
-        <div class="avatar-circle green">BS</div>
-        <div class="author-info">
-          <h4>Budi Santoso</h4>
-          <span>Petani Padi · 2 jam yang lalu</span>
+  <div class="feed-list">
+    @for (post of posts(); track post.id) {
+      <article class="post-card">
+        <div class="post-top">
+          <div class="author-info">
+            <div class="avatar">{{ getInitials(post.author_name) }}</div>
+            <div>
+              <div class="author-row">
+                <strong>{{ post.author_name }}</strong>
+                <span class="role-badge" [class.buyer]="post.author_role === 'BUYER'">
+                  {{ post.author_role === 'FARMER' ? 'Petani' : 'Pembeli' }}
+                </span>
+              </div>
+              <span class="meta-text">{{ post.district_name }} • {{ post.created_at }}</span>
+            </div>
+          </div>
+
+          <span class="topic-tag">{{ post.topic }}</span>
         </div>
-        <span class="topic-badge">Pengendalian Hama</span>
-      </div>
 
-      <div class="post-content">
-        <h3>Cara mengatasi wereng batang coklat saat musim hujan?</h3>
-        <p>Permisi rekan-rekan petani, lahan padi saya mulai terserang wereng minggu ini karena curah hujan tinggi. Ada rekomendasi pestisida nabati atau cara alami yang efektif?</p>
-      </div>
+        <h3 class="post-title">{{ post.title }}</h3>
+        <p class="post-content">{{ post.content }}</p>
 
-      <div class="post-footer">
-        <button class="action-btn">👍 24 Suka</button>
-        <button class="action-btn">💬 12 Komentar</button>
-        <button class="action-btn">↗️ Bagikan</button>
-      </div>
-    </div>
+        <div class="post-actions">
+          <button
+            class="action-btn"
+            [class.liked]="post.is_liked"
+            (click)="communityService.toggleLike(post.id)"
+          >
+            <svg viewBox="0 0 24 24" [attr.fill]="post.is_liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
+              <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+            </svg>
+            <span>{{ post.likes_count }} Suka</span>
+          </button>
 
-    <!-- Postingan 2 -->
-    <div class="post-card">
-      <div class="post-header">
-        <div class="avatar-circle orange">SA</div>
-        <div class="author-info">
-          <h4>Siti Aminah</h4>
-          <span>Petani Hortikultura · 5 jam yang lalu</span>
+          <button class="action-btn" (click)="toggleComments(post.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>{{ post.comments.length }} Komentar</span>
+          </button>
         </div>
-        <span class="topic-badge">Pupuk & Nutrisi</span>
-      </div>
 
-      <div class="post-content">
-        <h3>Perbandingan hasil panen cabai menggunakan pupuk kompos mandiri</h3>
-        <p>Alhamdulillah panen cabai periode ini meningkat sekitar 20% setelah rutin memakai pupuk kompos fermentasi sendiri. Berikut takaran yang saya pakai...</p>
-      </div>
+        <!-- Bagian Komentar -->
+        @if (expandedComments()[post.id]) {
+          <div class="comments-section">
+            @for (comm of post.comments; track comm.id) {
+              <div class="comment-item">
+                <div class="comment-head">
+                  <strong>{{ comm.user_name }}</strong>
+                  <span class="comm-role">{{ comm.user_role === 'FARMER' ? 'Petani' : 'Pembeli' }}</span>
+                  <span class="comm-time">• {{ comm.created_at }}</span>
+                </div>
+                <p>{{ comm.content }}</p>
+              </div>
+            }
 
-      <div class="post-footer">
-        <button class="action-btn">👍 41 Suka</button>
-        <button class="action-btn">💬 19 Komentar</button>
-        <button class="action-btn">↗️ Bagikan</button>
+            <div class="comment-form">
+              <input
+                type="text"
+                placeholder="Tulis tanggapan atau saran Anda..."
+                [(ngModel)]="commentInputs[post.id]"
+                (keyup.enter)="submitComment(post.id)"
+              />
+              <button (click)="submitComment(post.id)">Kirim</button>
+            </div>
+          </div>
+        }
+      </article>
+    } @empty {
+      <div class="empty-box">
+        <h3>Belum ada diskusi pada topik ini</h3>
+        <p>Jadilah yang pertama memulai diskusi dengan klik tombol "+ Buat Diskusi Baru".</p>
       </div>
-    </div>
+    }
   </div>
+
+  <!-- Modal Buat Diskusi Baru -->
+  @if (showPostModal()) {
+    <div class="modal-backdrop" (click)="showPostModal.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Buat Topik Diskusi Baru</h3>
+          <button class="close-btn" (click)="showPostModal.set(false)">&times;</button>
+        </div>
+
+        <form (ngSubmit)="submitPost()" class="modal-form">
+          <div class="field">
+            <label>Kategori Topik</label>
+            <select [(ngModel)]="newTopic" name="topic">
+              @for (t of topics; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Judul Diskusi *</label>
+            <input
+              type="text"
+              [(ngModel)]="newTitle"
+              name="title"
+              placeholder="Contoh: Rekomendasi pupuk organik untuk tanaman jeruk"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label>Isi Pertanyaan / Cerita *</label>
+            <textarea
+              rows="4"
+              [(ngModel)]="newContent"
+              name="content"
+              placeholder="Tuliskan detail pengalaman atau pertanyaan Anda di sini..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="showPostModal.set(false)">Batal</button>
+            <button type="submit" class="btn-submit">Terbitkan Diskusi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 </div>

@@ -1,87 +1,175 @@
-<div class="harga-container">
-  <!-- Header Halaman -->
+<div class="price-page">
   <div class="page-header">
     <div>
-      <h2>Harga Komoditas Pasar</h2>
-      <p>Pantau fluktuasi harga pangan harian langsung dari pasar induk dan sentra tani.</p>
+      <h2>Informasi Harga Komoditas</h2>
+      <p>Pantau pergerakan harga pangan harian di tingkat petani dan pasar induk wilayah Malang.</p>
     </div>
-    <div class="update-info">🕒 Diperbarui hari ini, 08:00 WIB</div>
+
+    @if (isFarmer()) {
+      <button class="btn-add-price" (click)="showPriceModal.set(true)">
+        + Laporkan Harga Pasar
+      </button>
+    }
   </div>
 
-  <!-- Tabel Harga Komoditas -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span class="summary-label">Total Komoditas Terpantau</span>
+      <strong class="summary-value">{{ marketplaceService.commodityPrices().length }} Komoditas</strong>
+      <span class="summary-sub">Diperbarui hari ini</span>
+    </div>
+
+    @if (topGainer(); as gainer) {
+      <div class="summary-card up-card">
+        <span class="summary-label">Kenaikan Tertinggi</span>
+        <strong class="summary-value">{{ gainer.commodity_name }}</strong>
+        <span class="badge-up">
+          +{{ getPercentChange(gainer) | number:'1.1-1' }}% (Rp {{ gainer.price | number:'1.0-0' }}/{{ gainer.unit }})
+        </span>
+      </div>
+    }
+
+    @if (topDropper(); as dropper) {
+      <div class="summary-card down-card">
+        <span class="summary-label">Penurunan Terdalam</span>
+        <strong class="summary-value">{{ dropper.commodity_name }}</strong>
+        <span class="badge-down">
+          {{ getPercentChange(dropper) | number:'1.1-1' }}% (Rp {{ dropper.price | number:'1.0-0' }}/{{ dropper.unit }})
+        </span>
+      </div>
+    }
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>Wilayah Pasar:</label>
+      <select
+        [ngModel]="marketplaceService.priceRegionFilter()"
+        (ngModelChange)="marketplaceService.priceRegionFilter.set($event)"
+      >
+        <option value="SEMUA">Semua Wilayah Pasar</option>
+        @for (reg of regions(); track reg) {
+          <option [value]="reg">{{ reg }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="category-tabs">
+      <button
+        class="tab-btn"
+        [class.active]="marketplaceService.priceCategoryFilter() === null"
+        (click)="marketplaceService.priceCategoryFilter.set(null)"
+      >
+        Semua
+      </button>
+      @for (cat of categories(); track cat.id) {
+        <button
+          class="tab-btn"
+          [class.active]="marketplaceService.priceCategoryFilter() === cat.id"
+          (click)="marketplaceService.priceCategoryFilter.set(cat.id)"
+        >
+          {{ cat.name }}
+        </button>
+      }
+    </div>
+  </div>
+
   <div class="table-card">
-    <table class="commodity-table">
+    <table class="price-table">
       <thead>
         <tr>
           <th>Komoditas</th>
-          <th>Kategori</th>
-          <th>Harga Rata-Rata</th>
-          <th>Perubahan (24j)</th>
-          <th>Status Tren</th>
+          <th>Wilayah / Pasar</th>
+          <th>Harga Kemarin</th>
+          <th>Harga Hari Ini</th>
+          <th>Perubahan</th>
+          <th>Sumber & Tanggal</th>
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>
-            <div class="commodity-name">
-              <span class="dot red"></span>
-              <strong>Cabai Rawit Merah</strong>
-            </div>
-          </td>
-          <td>Hortikultura</td>
-          <td>Rp 35.000 / kg</td>
-          <td class="text-up">+Rp 2.500 (+7.6%)</td>
-          <td><span class="badge up">Naik 📈</span></td>
-        </tr>
-        <tr>
-          <td>
-            <div class="commodity-name">
-              <span class="dot yellow"></span>
-              <strong>Beras IR 64</strong>
-            </div>
-          </td>
-          <td>Padi & Biji</td>
-          <td>Rp 13.200 / kg</td>
-          <td class="text-stable">Rp 0 (0.0%)</td>
-          <td><span class="badge stable">Stabil ➡️</span></td>
-        </tr>
-        <tr>
-          <td>
-            <div class="commodity-name">
-              <span class="dot green"></span>
-              <strong>Bawang Merah</strong>
-            </div>
-          </td>
-          <td>Hortikultura</td>
-          <td>Rp 28.000 / kg</td>
-          <td class="text-down">-Rp 1.500 (-5.0%)</td>
-          <td><span class="badge down">Turun 📉</span></td>
-        </tr>
-        <tr>
-          <td>
-            <div class="commodity-name">
-              <span class="dot yellow"></span>
-              <strong>Jagung Pipilan Kering</strong>
-            </div>
-          </td>
-          <td>Padi & Biji</td>
-          <td>Rp 6.500 / kg</td>
-          <td class="text-up">+Rp 200 (+3.1%)</td>
-          <td><span class="badge up">Naik 📈</span></td>
-        </tr>
-        <tr>
-          <td>
-            <div class="commodity-name">
-              <span class="dot green"></span>
-              <strong>Tomat Buah</strong>
-            </div>
-          </td>
-          <td>Hortikultura</td>
-          <td>Rp 10.000 / kg</td>
-          <td class="text-down">-Rp 1.000 (-9.0%)</td>
-          <td><span class="badge down">Turun 📉</span></td>
-        </tr>
+        @for (item of prices(); track item.id) {
+          <tr>
+            <td>
+              <div class="comm-name">{{ item.commodity_name }}</div>
+              <span class="comm-cat">{{ item.category_name }}</span>
+            </td>
+            <td>{{ item.region_name }}</td>
+            <td class="prev-price">Rp {{ item.previous_price | number:'1.0-0' }}</td>
+            <td class="curr-price">
+              Rp {{ item.price | number:'1.0-0' }} <small>/ {{ item.unit }}</small>
+            </td>
+            <td>
+              @if (getDiff(item) > 0) {
+                <span class="trend up">
+                  ▲ +Rp {{ getDiff(item) | number:'1.0-0' }} (+{{ getPercentChange(item) | number:'1.1-1' }}%)
+                </span>
+              } @else if (getDiff(item) < 0) {
+                <span class="trend down">
+                  ▼ Rp {{ getDiff(item) | number:'1.0-0' }} ({{ getPercentChange(item) | number:'1.1-1' }}%)
+                </span>
+              } @else {
+                <span class="trend flat">● Stabil (0%)</span>
+              }
+            </td>
+            <td>
+              <div class="source-text">{{ item.source }}</div>
+              <div class="date-text">{{ item.recorded_date }}</div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty-row">Tidak ada data harga untuk filter wilayah/kategori ini.</td>
+          </tr>
+        }
       </tbody>
     </table>
   </div>
+
+  @if (showPriceModal()) {
+    <div class="modal-backdrop" (click)="showPriceModal.set(false)">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>Laporkan Harga Komoditas</h3>
+          <button class="close-btn" (click)="showPriceModal.set(false)">&times;</button>
+        </div>
+
+        <form (ngSubmit)="submitNewPrice()" class="modal-body">
+          <div class="field">
+            <label>Komoditas *</label>
+            <select [(ngModel)]="formCommodityId" name="commodityId">
+              @for (c of commodities(); track c.id) {
+                <option [value]="c.id">{{ c.name }} ({{ c.unit }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Lokasi Pasar / Kecamatan *</label>
+            <input type="text" [(ngModel)]="formRegionName" name="regionName" required />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Harga Hari Ini (Rp) *</label>
+              <input type="number" [(ngModel)]="formPrice" name="price" placeholder="38000" required />
+            </div>
+            <div class="field">
+              <label>Harga Sebelumnya (Rp)</label>
+              <input type="number" [(ngModel)]="formPreviousPrice" name="prevPrice" placeholder="36000" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Sumber Data</label>
+            <input type="text" [(ngModel)]="formSource" name="source" />
+          </div>
+
+          <div class="modal-foot">
+            <button type="button" class="btn-cancel" (click)="showPriceModal.set(false)">Batal</button>
+            <button type="submit" class="btn-save">Simpan Harga</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 </div>

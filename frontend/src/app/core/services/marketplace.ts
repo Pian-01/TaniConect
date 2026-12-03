@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { Category, Commodity, Listing } from '../../models/marketplace.model';
+import { Category, Commodity, Listing, CommodityPrice } from '../../models/marketplace.model';
 
 @Injectable({
   providedIn: 'root'
@@ -104,16 +104,90 @@ export class MarketplaceService {
     }
   ]);
 
-  // State Filter Aktif
+  // 4. Data Harga Komoditas Harian (tabel commodity_prices)
+  private _commodityPrices = signal<CommodityPrice[]>([
+    {
+      id: 1,
+      commodity_id: 1,
+      commodity_name: 'Cabai Merah Keriting',
+      category_id: 1,
+      category_name: 'Sayuran',
+      unit: 'kg',
+      region_name: 'Pasar Induk Gadang, Malang',
+      price: 38000,
+      previous_price: 35000,
+      recorded_date: '2026-12-03',
+      source: 'Siskaperbapo Jatim'
+    },
+    {
+      id: 2,
+      commodity_id: 3,
+      commodity_name: 'Beras Pandan Wangi',
+      category_id: 3,
+      category_name: 'Padi & Palawija',
+      unit: 'kg',
+      region_name: 'Pasar Kepanjen, Malang',
+      price: 14500,
+      previous_price: 14800,
+      recorded_date: '2026-12-03',
+      source: 'Panel Harga Pangan'
+    },
+    {
+      id: 3,
+      commodity_id: 5,
+      commodity_name: 'Jeruk Siam',
+      category_id: 2,
+      category_name: 'Buah-buahan',
+      unit: 'kg',
+      region_name: 'Pasar Dau, Malang',
+      price: 16000,
+      previous_price: 16000,
+      recorded_date: '2026-12-03',
+      source: 'Laporan Petani'
+    },
+    {
+      id: 4,
+      commodity_id: 2,
+      commodity_name: 'Tomat Segar',
+      category_id: 1,
+      category_name: 'Sayuran',
+      unit: 'kg',
+      region_name: 'Pasar Pujon, Malang',
+      price: 11000,
+      previous_price: 12500,
+      recorded_date: '2026-12-03',
+      source: 'Siskaperbapo Jatim'
+    },
+    {
+      id: 5,
+      commodity_id: 6,
+      commodity_name: 'Bawang Merah Brebes',
+      category_id: 4,
+      category_name: 'Rempah & Bumbu',
+      unit: 'kg',
+      region_name: 'Pasar Induk Gadang, Malang',
+      price: 32000,
+      previous_price: 30000,
+      recorded_date: '2026-12-03',
+      source: 'Panel Harga Pangan'
+    }
+  ]);
+
+  // State Filter Aktif (Marketplace)
   selectedCategoryId = signal<number | null>(null);
   searchQuery = signal<string>('');
+
+  // State Filter Aktif (Harga Komoditas)
+  priceRegionFilter = signal<string>('SEMUA');
+  priceCategoryFilter = signal<number | null>(null);
 
   // Readonly Signals
   readonly categories = this._categories.asReadonly();
   readonly commodities = this._commodities.asReadonly();
   readonly listings = this._listings.asReadonly();
+  readonly commodityPrices = this._commodityPrices.asReadonly();
 
-  // Computed Signal: Produk terfilter otomatis berdasarkan kategori & pencarian
+  // Computed Signal: Produk Marketplace terfilter
   readonly filteredListings = computed(() => {
     const catId = this.selectedCategoryId();
     const query = this.searchQuery().toLowerCase().trim();
@@ -131,6 +205,24 @@ export class MarketplaceService {
     });
   });
 
+  // Computed Signal: Daftar Harga Komoditas terfilter
+  readonly filteredCommodityPrices = computed(() => {
+    const region = this.priceRegionFilter();
+    const catId = this.priceCategoryFilter();
+
+    return this._commodityPrices().filter(item => {
+      const matchRegion = region === 'SEMUA' || item.region_name === region;
+      const matchCat = catId === null || item.category_id === catId;
+      return matchRegion && matchCat;
+    });
+  });
+
+  // Computed Signal: Daftar wilayah pasar unik
+  readonly availableRegions = computed(() => {
+    const regions = this._commodityPrices().map(p => p.region_name);
+    return Array.from(new Set(regions));
+  });
+
   // Aksi menambah listing baru (untuk Petani)
   addListing(newListing: Omit<Listing, 'id' | 'created_at' | 'status'>) {
     const nextId = Math.max(0, ...this._listings().map(l => l.id)) + 1;
@@ -141,5 +233,15 @@ export class MarketplaceService {
       created_at: new Date().toISOString().split('T')[0]
     };
     this._listings.update(items => [created, ...items]);
+  }
+
+  // Aksi menambah laporan harga komoditas baru
+  addCommodityPrice(newPrice: Omit<CommodityPrice, 'id'>) {
+    const nextId = Math.max(0, ...this._commodityPrices().map(p => p.id)) + 1;
+    const created: CommodityPrice = {
+      ...newPrice,
+      id: nextId
+    };
+    this._commodityPrices.update(list => [created, ...list]);
   }
 }

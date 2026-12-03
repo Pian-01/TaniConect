@@ -1,63 +1,59 @@
-<div class="notif-container">
-  <!-- Header Halaman -->
+<div class="notif-page">
   <div class="page-header">
     <div>
-      <h2>Notifikasi & Pemberitahuan</h2>
-      <p>Pantau status transaksi, pembaruan pesanan, dan informasi penting lainnya.</p>
+      <h2>Pusat Notifikasi</h2>
+      <p>Pantau aktivitas negosiasi, pembaruan harga pasar, dan interaksi komunitas terbaru.</p>
     </div>
-    <button class="btn-mark-read">Tandai Semua Dibaca</button>
+
+    @if (unreadCount() > 0) {
+      <button class="btn-mark-all" (click)="markAllAsRead()">
+        Tandai Semua Dibaca ({{ unreadCount() }})
+      </button>
+    }
   </div>
 
-  <!-- Daftar List Notifikasi -->
+  <!-- Tab Filter -->
+  <div class="filter-tabs">
+    <button class="tab" [class.active]="activeFilter() === 'SEMUA'" (click)="activeFilter.set('SEMUA')">
+      Semua
+    </button>
+    <button class="tab" [class.active]="activeFilter() === 'UNREAD'" (click)="activeFilter.set('UNREAD')">
+      Belum Dibaca ({{ unreadCount() }})
+    </button>
+    <button class="tab" [class.active]="activeFilter() === 'CHAT'" (click)="activeFilter.set('CHAT')">
+      Pesan
+    </button>
+    <button class="tab" [class.active]="activeFilter() === 'PRICE'" (click)="activeFilter.set('PRICE')">
+      Harga Pasar
+    </button>
+    <button class="tab" [class.active]="activeFilter() === 'COMMUNITY'" (click)="activeFilter.set('COMMUNITY')">
+      Komunitas
+    </button>
+  </div>
+
+  <!-- Daftar Notifikasi -->
   <div class="notif-list">
-    <!-- Notifikasi 1 (Belum Dibaca) -->
-    <div class="notif-card unread">
-      <div class="notif-icon success">📦</div>
-      <div class="notif-content">
-        <div class="notif-title-row">
-          <h4>Pesanan Berhasil Dikirim</h4>
-          <span class="time">10 menit yang lalu</span>
+    @for (item of filteredNotifications(); track item.id) {
+      <div
+        class="notif-card"
+        [class.unread]="!item.is_read"
+        (click)="openNotification(item)"
+      >
+        <div class="notif-indicator"></div>
+        <div class="notif-content">
+          <div class="notif-top">
+            <span class="type-pill">{{ getTypeLabel(item.type) }}</span>
+            <span class="time-text">{{ item.time }}</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.message }}</p>
         </div>
-        <p>Pesanan Cabai Rawit Merah (1 kg) Anda telah diserahkan ke kurir dan sedang dalam perjalanan menuju lokasi.</p>
       </div>
-      <span class="unread-dot"></span>
-    </div>
-
-    <!-- Notifikasi 2 (Belum Dibaca) -->
-    <div class="notif-card unread">
-      <div class="notif-icon info">💬</div>
-      <div class="notif-content">
-        <div class="notif-title-row">
-          <h4>Pesan Baru dari Pak Budi</h4>
-          <span class="time">1 jam yang lalu</span>
-        </div>
-        <p>Budi Santoso mengirimkan pesan baru mengenai ketersediaan stok panen padi.</p>
+    } @empty {
+      <div class="empty-state">
+        <h3>Tidak ada notifikasi</h3>
+        <p>Semua pemberitahuan pada kategori ini sudah terbaca.</p>
       </div>
-      <span class="unread-dot"></span>
-    </div>
-
-    <!-- Notifikasi 3 (Sudah Dibaca) -->
-    <div class="notif-card">
-      <div class="notif-icon warning">🏷️</div>
-      <div class="notif-content">
-        <div class="notif-title-row">
-          <h4>Pembaruan Harga Komoditas</h4>
-          <span class="time">Kemarin</span>
-        </div>
-        <p>Harga rata-rata komoditas Bawang Merah mengalami penurunan sebesar 5.0% di pasar induk.</p>
-      </div>
-    </div>
-
-    <!-- Notifikasi 4 (Sudah Dibaca) -->
-    <div class="notif-card">
-      <div class="notif-icon success">💳</div>
-      <div class="notif-content">
-        <div class="notif-title-row">
-          <h4>Pembayaran Dikonfirmasi</h4>
-          <span class="time">3 hari yang lalu</span>
-        </div>
-        <p>Pembayaran untuk transaksi Beras Organik Ramos (5 kg) senilai Rp 68.000 telah berhasil diverifikasi.</p>
-      </div>
-    </div>
+    }
   </div>
 </div>

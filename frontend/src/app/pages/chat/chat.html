@@ -1,85 +1,126 @@
-<div class="chat-container">
-  <!-- Sidebar Daftar Kontak Chat -->
-  <div class="chat-sidebar">
-    <div class="chat-search">
-      <h3>Pesan & Diskusi</h3>
-      <input type="text" placeholder="Cari percakapan..." />
+<div class="chat-layout">
+  <!-- Panel Kiri: Daftar Percakapan -->
+  <aside class="chat-sidebar">
+    <div class="sidebar-head">
+      <h2>Pesan & Negosiasi</h2>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          placeholder="Cari nama petani atau produk..."
+          [ngModel]="chatService.searchQuery()"
+          (ngModelChange)="chatService.searchQuery.set($event)"
+        />
+      </div>
     </div>
-    
-    <div class="contact-list">
-      <!-- Kontak 1 (Aktif) -->
-      <div class="contact-item active">
-        <div class="avatar-circle green">BS</div>
-        <div class="contact-info">
-          <div class="contact-name-row">
-            <h4>Budi Santoso</h4>
-            <span class="time">09:14</span>
+
+    <div class="conversation-list">
+      @for (conv of conversations(); track conv.id) {
+        <div
+          class="conv-item"
+          [class.active]="activeChat()?.id === conv.id"
+          (click)="chatService.selectConversation(conv.id)"
+        >
+          <div class="avatar">{{ getInitials(conv.partner_name) }}</div>
+          <div class="conv-body">
+            <div class="conv-top">
+              <strong>{{ conv.partner_name }}</strong>
+              <span class="time">{{ conv.last_time }}</span>
+            </div>
+            @if (conv.listing_title) {
+              <div class="conv-product">{{ conv.listing_title }}</div>
+            }
+            <div class="conv-bottom">
+              <p class="last-msg">{{ conv.last_message }}</p>
+              @if (conv.unread_count > 0) {
+                <span class="unread-badge">{{ conv.unread_count }}</span>
+              }
+            </div>
           </div>
-          <p>Baik Pak, pesanan cabai rawit siap dikirim...</p>
+        </div>
+      } @empty {
+        <div class="empty-list">Tidak ada percakapan ditemukan.</div>
+      }
+    </div>
+  </aside>
+
+  <!-- Panel Kanan: Ruang Obrolan -->
+  <section class="chat-main">
+    @if (activeChat(); as chat) {
+      <div class="chat-header">
+        <div class="partner-profile">
+          <div class="avatar large">{{ getInitials(chat.partner_name) }}</div>
+          <div>
+            <div class="partner-title">
+              <h3>{{ chat.partner_name }}</h3>
+              <span class="role-tag">
+                {{ chat.partner_role === 'FARMER' ? 'Petani' : 'Pembeli' }}
+              </span>
+            </div>
+            <span class="partner-loc">{{ chat.partner_district }}</span>
+          </div>
         </div>
       </div>
 
-      <!-- Kontak 2 -->
-      <div class="contact-item">
-        <div class="avatar-circle orange">SA</div>
-        <div class="contact-info">
-          <div class="contact-name-row">
-            <h4>Siti Aminah</h4>
-            <span class="time">Kemarin</span>
+      <!-- Konteks Produk yang Dinegosiasikan -->
+      @if (chat.listing_title) {
+        <div class="product-context-bar">
+          <div>
+            <span class="context-label">Produk Terkait:</span>
+            <strong>{{ chat.listing_title }}</strong>
           </div>
-          <p>Terima kasih banyak bibitnya sudah sampai.</p>
+          @if (chat.listing_price) {
+            <span class="context-price">
+              Rp {{ chat.listing_price | number:'1.0-0' }} / {{ chat.listing_unit || 'kg' }}
+            </span>
+          }
         </div>
-      </div>
+      }
 
-      <!-- Kontak 3 -->
-      <div class="contact-item">
-        <div class="avatar-circle blue">TJ</div>
-        <div class="contact-info">
-          <div class="contact-name-row">
-            <h4>Tani Jaya Store</h4>
-            <span class="time">2 hari</span>
+      <!-- Area Pesan -->
+      <div class="messages-area">
+        @for (msg of chat.messages; track msg.id) {
+          <div class="msg-row" [class.mine]="msg.sender_id === currentUserId">
+            <div class="msg-bubble">
+              <p>{{ msg.content }}</p>
+              <span class="msg-time">{{ msg.sent_at }}</span>
+            </div>
           </div>
-          <p>Stok pupuk organik cair masih ready ya kak.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Area Ruang Obrolan Utama -->
-  <div class="chat-room">
-    <!-- Header Chat -->
-    <div class="room-header">
-      <div class="avatar-circle green">BS</div>
-      <div class="room-title">
-        <h4>Budi Santoso</h4>
-        <span>Online · Petani Padi & Hortikultura</span>
-      </div>
-    </div>
-
-    <!-- Riwayat Pesan -->
-    <div class="message-stream">
-      <div class="message-date">Hari Ini</div>
-      
-      <div class="message-bubble received">
-        <p>Halo Mas Reifan, apakah stok Cabai Rawit Merah (1 kg) masih tersedia untuk pengiriman besok pagi?</p>
-        <span class="msg-time">09:00</span>
+        } @empty {
+          <div class="empty-chat">
+            Mulai percakapan dengan <strong>{{ chat.partner_name }}</strong> untuk menanyakan stok atau negosiasi harga.
+          </div>
+        }
       </div>
 
-      <div class="message-bubble sent">
-        <p>Halo Pak Budi, masih aman pak! Stok segar baru dipetik pagi ini dari kebun.</p>
-        <span class="msg-time">09:05</span>
+      <!-- Template Pesan Cepat -->
+      <div class="quick-replies">
+        <button type="button" (click)="sendQuickReply('Halo, apakah stok produk ini masih tersedia?')">
+          Tanya stok tersedia
+        </button>
+        <button type="button" (click)="sendQuickReply('Apakah bisa nego harga untuk pembelian grosir?')">
+          Nego harga grosir
+        </button>
+        <button type="button" (click)="sendQuickReply('Kapan jadwal panen dan pengiriman terdekat?')">
+          Jadwal panen & kirim
+        </button>
       </div>
 
-      <div class="message-bubble received">
-        <p>Baik Pak, pesanan cabai rawit siap dikirim ke lokasi ya. Tolong diproses segera.</p>
-        <span class="msg-time">09:14</span>
-      </div>
-    </div>
-
-    <!-- Input Kirim Pesan -->
-    <div class="chat-input-area">
-      <input type="text" placeholder="Tulis pesan balasan..." />
-      <button class="btn-send">Kirim ➔</button>
-    </div>
-  </div>
+      <!-- Input Kirim Pesan -->
+      <form class="chat-input-bar" (ngSubmit)="send()">
+        <input
+          type="text"
+          [(ngModel)]="messageInput"
+          name="messageInput"
+          placeholder="Tulis pesan negosiasi atau pertanyaan..."
+        />
+        <button type="submit" [disabled]="!messageInput.trim()">
+          Kirim
+        </button>
+      </form>
+    }
+  </section>
 </div>

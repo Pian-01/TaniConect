@@ -23,7 +23,7 @@ export type ListingStatus = 'ACTIVE' | 'SOLD_OUT' | 'INACTIVE';
 export interface Listing {
   id: number;
   farmer_id: number;
-  farmer_name: string;       // Denormalisasi untuk tampilan kartu UI
+  farmer_name: string;       
   district_name: string;     // Lokasi kecamatan petani
   commodity_id: number;
   commodity_name: string;
@@ -44,11 +44,12 @@ export interface CommodityPrice {
   id: number;
   commodity_id: number;
   commodity_name: string;
-  district_name: string;
+  category_id: number;
+  category_name: string;
   unit: string;
-  min_price: number;
-  max_price: number;
-  avg_price: number;
-  trend: 'UP' | 'DOWN' | 'STABLE';
-  recorded_at: string;
+  region_name: string;
+  price: number;
+  previous_price: number;
+  recorded_date: string;
+  source: string;
 }

@@ -1,54 +1,81 @@
-<div class="bantuan-container">
-  <!-- Header Halaman -->
+<div class="help-page">
   <div class="page-header">
-    <h2>Pusat Bantuan & FAQ</h2>
-    <p>Temukan panduan penggunaan aplikasi, artikel bantuan, atau hubungi tim dukungan kami.</p>
+    <h2>Pusat Bantuan TaniConnect</h2>
+    <p>Temukan jawaban cepat seputar penggunaan platform atau kirim laporan kendala ke tim kami.</p>
   </div>
 
-  <!-- Kotak Pencarian Bantuan -->
-  <div class="help-search-box">
-    <input type="text" placeholder="Cari topik bantuan (misal: cara jual produk, ganti sandi, metode pembayaran)..." />
-    <button class="btn-search">Cari</button>
-  </div>
-
-  <!-- Kategori Panduan Cepat -->
   <div class="help-grid">
-    <div class="help-card">
-      <div class="help-icon">🌾</div>
-      <h3>Panduan Petani</h3>
-      <p>Cara mendaftarkan hasil panen ke marketplace dan mengelola stok produk.</p>
-    </div>
+    <!-- Kolom Kiri: FAQ Accordion -->
+    <section class="faq-section">
+      <h3>Pertanyaan yang Sering Diajukan (FAQ)</h3>
 
-    <div class="help-card">
-      <div class="help-icon">💳</div>
-      <h3>Transaksi & Pembayaran</h3>
-      <p>Informasi seputar rekening bersama, verifikasi, dan pencairan dana.</p>
-    </div>
+      <div class="faq-list">
+        @for (faq of faqs; track faq.id) {
+          <div class="faq-card" [class.open]="openFaqId() === faq.id">
+            <button class="faq-question" (click)="toggleFaq(faq.id)">
+              <div>
+                <span class="faq-cat">{{ faq.category }}</span>
+                <div class="q-text">{{ faq.question }}</div>
+              </div>
+              <span class="chevron">{{ openFaqId() === faq.id ? '−' : '+' }}</span>
+            </button>
 
-    <div class="help-card">
-      <div class="help-icon">🛡️</div>
-      <h3>Keamanan Akun</h3>
-      <p>Langkah menjaga keamanan akun dan pemulihan kata sandi yang lupa.</p>
-    </div>
-  </div>
+            @if (openFaqId() === faq.id) {
+              <div class="faq-answer">
+                {{ faq.answer }}
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
 
-  <!-- Pertanyaan Umum (FAQ) -->
-  <div class="faq-section">
-    <h3>Pertanyaan yang Sering Diajukan (FAQ)</h3>
-    
-    <div class="faq-item">
-      <h4>Bagaimana cara mulai menjual hasil panen di TaniConnect?</h4>
-      <p>Anda cukup masuk ke menu Marketplace, lalu klik tombol "+ Jual Produk" di pojok kanan atas, isi detail produk, foto, dan harga, lalu simpan.</p>
-    </div>
+    <!-- Kolom Kanan: Form Kirim Tiket Bantuan -->
+    <section class="ticket-section">
+      <h3>Hubungi Tim Dukungan</h3>
+      <p class="ticket-sub">Butuh bantuan teknis atau verifikasi akun kelompok tani? Kirim pesan di bawah ini.</p>
 
-    <div class="faq-item">
-      <h4>Apakah ada biaya pendaftaran akun untuk petani?</h4>
-      <p>Tidak ada. Pendaftaran akun bagi petani lokal sepenuhnya gratis untuk mendukung perekonomian agrikultur.</p>
-    </div>
+      @if (ticketSubmitted()) {
+        <div class="success-banner">
+          Laporan bantuan Anda berhasil terkirim! Tim TaniConnect akan merespons dalam 1x24 jam.
+        </div>
+      }
 
-    <div class="faq-item">
-      <h4>Bagaimana cara menghubungi pembeli yang tertarik?</h4>
-      <p>Anda dapat menggunakan fitur Chat di dalam aplikasi untuk bernegosiasi dan mengatur jadwal pengiriman secara langsung.</p>
-    </div>
+      <form (ngSubmit)="submitTicket()" class="ticket-form">
+        <div class="field">
+          <label>Kategori Kendala</label>
+          <select [(ngModel)]="ticketCategory" name="category">
+            <option value="Kendala Marketplace">Kendala Marketplace</option>
+            <option value="Verifikasi Akun Petani">Verifikasi Akun Petani</option>
+            <option value="Laporan Data Harga">Laporan Data Harga</option>
+            <option value="Saran & Masukan">Saran & Masukan</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Subjek *</label>
+          <input
+            type="text"
+            [(ngModel)]="ticketSubject"
+            name="subject"
+            placeholder="Contoh: Kendala unggah foto produk panen"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label>Detail Kendala *</label>
+          <textarea
+            rows="4"
+            [(ngModel)]="ticketMessage"
+            name="message"
+            placeholder="Jelaskan kronologi atau kendala yang Anda alami..."
+            required
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn-send-ticket">Kirim Laporan Bantuan</button>
+      </form>
+    </section>
   </div>
 </div>
