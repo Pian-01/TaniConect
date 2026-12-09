@@ -1,4 +1,3 @@
-
 package com.taniconnect.backend.service;
 
 import com.taniconnect.backend.dto.PostShareResponse;
@@ -37,7 +36,7 @@ public class PostShareService {
                 .orElseThrow(() -> new RuntimeException("Post tidak ditemukan"));
 
         if (postShareRepository.existsByPostIdAndUserId(postId, user.getId())) {
-            throw new RuntimeException("Anda sudah membagikan post ini");
+            throw new IllegalArgumentException("Anda sudah membagikan post ini");
         }
 
         PostShare postShare = new PostShare();

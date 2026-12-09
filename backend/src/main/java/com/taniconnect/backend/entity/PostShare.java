@@ -1,11 +1,16 @@
-
 package com.taniconnect.backend.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "post_shares")
+@Table(
+    name = "post_shares",
+    uniqueConstraints = @UniqueConstraint(
+        name = "post_shares_post_id_user_id_key",
+        columnNames = {"post_id", "user_id"}
+    )
+)
 public class PostShare {
 
     @Id

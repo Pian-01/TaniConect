@@ -4,7 +4,13 @@ import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "post_likes")
+@Table(
+    name = "post_likes",
+    uniqueConstraints = @UniqueConstraint(
+        name = "post_likes_post_id_user_id_key",
+        columnNames = {"post_id", "user_id"}
+    )
+)
 public class PostLike {
 
     @Id
