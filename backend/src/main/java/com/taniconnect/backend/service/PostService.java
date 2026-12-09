@@ -117,14 +117,6 @@ public class PostService {
 
             Pageable pageable = PageRequest.of(page, size);
 
-        // Debug sementara
-        System.out.println("CURRENT USER ID: " + user.getId());
-            System.out.println("FOLLOWING POSTS COUNT: " +
-                    postRepository.findFollowingPosts(
-                            user.getId(),
-                            PageRequest.of(0, 10)
-                    ).getTotalElements());
-
         return postRepository
                 .findFollowingPosts(user.getId(), pageable)
                     .map(post -> toResponse(post, user.getId()));
