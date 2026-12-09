@@ -18,6 +18,9 @@ public class ReportService {
     private static final Set<String> VALID_STATUSES =
             Set.of("PENDING", "REVIEWED", "RESOLVED", "REJECTED");
 
+    private static final Set<String> FINAL_STATUSES =
+            Set.of("RESOLVED", "REJECTED");
+
     private final ReportRepository reportRepository;
     private final UserRepository userRepository;
     private final PostRepository postRepository;
@@ -49,18 +52,34 @@ public class ReportService {
             case "POST" -> {
                 Post post = postRepository.findById(request.targetId())
                         .orElseThrow(() -> new RuntimeException("Post tidak ditemukan"));
+
+                if (reportRepository.existsByReporterIdAndPostId(reporter.getId(), post.getId())) {
+                    throw new IllegalArgumentException("Kamu sudah pernah melaporkan post ini");
+                }
+
                 report.setPost(post);
             }
             case "COMMENT" -> {
                 PostComment comment = commentRepository.findById(request.targetId())
                         .orElseThrow(() -> new RuntimeException("Komentar tidak ditemukan"));
+
+                if (reportRepository.existsByReporterIdAndCommentId(reporter.getId(), comment.getId())) {
+                    throw new IllegalArgumentException("Kamu sudah pernah melaporkan komentar ini");
+                }
+
                 report.setComment(comment);
             }
             case "ACCOUNT" -> {
                 User reportedUser = userRepository.findById(request.targetId())
                         .orElseThrow(() -> new RuntimeException("User yang dilaporkan tidak ditemukan"));
+
+                if (reportRepository.existsByReporterIdAndReportedUserId(reporter.getId(), reportedUser.getId())) {
+                    throw new IllegalArgumentException("Kamu sudah pernah melaporkan akun ini");
+                }
+
                 report.setReportedUser(reportedUser);
             }
+            default -> throw new IllegalArgumentException("Tipe laporan tidak valid");
         }
 
         return toResponse(reportRepository.save(report));
@@ -108,6 +127,10 @@ public class ReportService {
         User admin = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Admin tidak ditemukan"));
 
+        if (status == null || status.isBlank()) {
+            throw new IllegalArgumentException("Status tujuan wajib diisi");
+        }
+
         String nextStatus = status.trim().toUpperCase();
         if (!Set.of("REVIEWED", "RESOLVED", "REJECTED").contains(nextStatus)) {
             throw new IllegalArgumentException("Status tujuan tidak valid");
@@ -115,8 +138,8 @@ public class ReportService {
 
         String currentStatus = report.getStatus();
         boolean allowed = switch (currentStatus) {
-            case "PENDING" -> true;
-            case "REVIEWED" -> nextStatus.equals("RESOLVED") || nextStatus.equals("REJECTED");
+            case "PENDING" -> nextStatus.equals("REVIEWED");
+            case "REVIEWED" -> FINAL_STATUSES.contains(nextStatus);
             default -> false;
         };
 
