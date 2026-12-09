@@ -10,9 +10,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ReportService {
+
+    private static final Set<String> VALID_STATUSES =
+            Set.of("PENDING", "REVIEWED", "RESOLVED", "REJECTED");
 
     private final ReportRepository reportRepository;
     private final UserRepository userRepository;
@@ -74,8 +78,20 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReportResponse> getAllReports() {
-        return reportRepository.findAllByOrderByCreatedAtDesc()
+    public List<ReportResponse> getAllReports(String status) {
+        if (status == null || status.isBlank()) {
+            return reportRepository.findAllByOrderByCreatedAtDesc()
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
+        }
+
+        String normalizedStatus = status.trim().toUpperCase();
+        if (!VALID_STATUSES.contains(normalizedStatus)) {
+            throw new IllegalArgumentException("Status laporan tidak valid");
+        }
+
+        return reportRepository.findByStatusOrderByCreatedAtDesc(normalizedStatus)
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -83,22 +99,38 @@ public class ReportService {
 
     @Transactional
     public ReportResponse updateReportStatus(
-        Long reportId,
-        String username,
-        String status
-    ) {
-    Report report = reportRepository.findById(reportId)
-            .orElseThrow(() -> new RuntimeException("Laporan tidak ditemukan"));
+            Long reportId,
+            String username,
+            String status) {
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new RuntimeException("Laporan tidak ditemukan"));
 
-    User admin = userRepository.findByUsername(username)
-            .orElseThrow(() -> new RuntimeException("Admin tidak ditemukan"));
+        User admin = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Admin tidak ditemukan"));
 
-        report.setStatus(status);
+        String nextStatus = status.trim().toUpperCase();
+        if (!Set.of("REVIEWED", "RESOLVED", "REJECTED").contains(nextStatus)) {
+            throw new IllegalArgumentException("Status tujuan tidak valid");
+        }
+
+        String currentStatus = report.getStatus();
+        boolean allowed = switch (currentStatus) {
+            case "PENDING" -> true;
+            case "REVIEWED" -> nextStatus.equals("RESOLVED") || nextStatus.equals("REJECTED");
+            default -> false;
+        };
+
+        if (!allowed) {
+            throw new IllegalArgumentException(
+                    "Perubahan status " + currentStatus + " menjadi " + nextStatus + " tidak diizinkan");
+        }
+
+        report.setStatus(nextStatus);
         report.setReviewedBy(admin);
         report.setReviewedAt(LocalDateTime.now());
 
         return toResponse(reportRepository.save(report));
-    }   
+    }
 
     private ReportResponse toResponse(Report report) {
         Long targetId = switch (report.getTargetType()) {
@@ -108,15 +140,22 @@ public class ReportService {
             default -> null;
         };
 
+        User reviewer = report.getReviewedBy();
+
         return new ReportResponse(
                 report.getId(),
                 report.getReporter().getId(),
+                report.getReporter().getUsername(),
                 report.getTargetType(),
                 targetId,
                 report.getReason(),
                 report.getDescription(),
                 report.getStatus(),
-                report.getCreatedAt()
+                reviewer == null ? null : reviewer.getId(),
+                reviewer == null ? null : reviewer.getUsername(),
+                report.getReviewedAt(),
+                report.getCreatedAt(),
+                report.getUpdatedAt()
         );
     }
 }
