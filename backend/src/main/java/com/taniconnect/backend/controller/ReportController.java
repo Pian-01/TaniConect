@@ -1,4 +1,3 @@
-
 package com.taniconnect.backend.controller;
 
 import com.taniconnect.backend.dto.CreateReportRequest;
@@ -38,23 +37,18 @@ public class ReportController {
 
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<ReportResponse> getAllReports() {
-        return reportService.getAllReports();
+    public List<ReportResponse> getAllReports(
+            @RequestParam(required = false) String status) {
+        return reportService.getAllReports(status);
     }
 
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public ReportResponse updateReportStatus(
-        @PathVariable Long id,
-        Authentication authentication,
-        @Valid @RequestBody UpdateReportStatusRequest request
-    ) {
+            @PathVariable Long id,
+            Authentication authentication,
+            @Valid @RequestBody UpdateReportStatusRequest request) {
         return reportService.updateReportStatus(
-            id,
-            authentication.getName(),
-            request.status()
-        );
+                id, authentication.getName(), request.status());
     }
-
-    
 }
