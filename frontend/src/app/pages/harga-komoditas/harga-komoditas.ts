@@ -19,7 +19,7 @@ export class HargaKomoditas {
   showPriceModal = signal(false);
 
   formCommodityId = 1;
-  formRegionName = 'Pasar Induk Gadang, Malang';
+  formRegionName = 'Pasar Baru Lumajang, Jawa Timur';
   formPrice: number | null = null;
   formPreviousPrice: number | null = null;
   formSource = 'Laporan Petani Lokal';

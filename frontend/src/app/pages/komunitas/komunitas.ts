@@ -28,6 +28,12 @@ export class Komunitas {
   posts = this.communityService.filteredPosts;
   topics = this.communityService.topics;
 
+  topContributors = [
+    { rank: '01', name: 'Budi Santoso', role: 'Petani cabai', avatarUrl: '' },
+    { rank: '02', name: 'Sari Wulandari', role: 'Petani hortikultura', avatarUrl: '' },
+    { rank: '03', name: 'Ahmad Fauzi', role: 'Petani jagung', avatarUrl: '' }
+  ];
+
   toggleComments(postId: number) {
     this.expandedComments.update(state => ({
       ...state,

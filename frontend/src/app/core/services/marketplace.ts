@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { Category, Commodity, Listing, CommodityPrice } from '../../models/marketplace.model';
+import { Category, Commodity, Listing, CommodityPrice, Order } from '../../models/marketplace.model';
 
 @Injectable({
   providedIn: 'root'
@@ -173,6 +173,9 @@ export class MarketplaceService {
     }
   ]);
 
+  // 5. Data Riwayat Pesanan (tabel orders)
+  private _orders = signal<Order[]>([]);
+
   // State Filter Aktif (Marketplace)
   selectedCategoryId = signal<number | null>(null);
   searchQuery = signal<string>('');
@@ -186,6 +189,7 @@ export class MarketplaceService {
   readonly commodities = this._commodities.asReadonly();
   readonly listings = this._listings.asReadonly();
   readonly commodityPrices = this._commodityPrices.asReadonly();
+  readonly orders = this._orders.asReadonly();
 
   // Computed Signal: Produk Marketplace terfilter
   readonly filteredListings = computed(() => {
@@ -243,5 +247,33 @@ export class MarketplaceService {
       id: nextId
     };
     this._commodityPrices.update(list => [created, ...list]);
+  }
+
+  // Aksi membuat pesanan baru (Checkout) & mengurangi stok produk
+  createOrder(orderData: Omit<Order, 'id' | 'order_code' | 'status' | 'created_at'>): Order {
+    const nextId = Math.max(0, ...this._orders().map(o => o.id)) + 1;
+    const orderCode = `TC-${new Date().getFullYear()}${String(nextId).padStart(4, '0')}`;
+
+    const created: Order = {
+      ...orderData,
+      id: nextId,
+      order_code: orderCode,
+      status: 'PENDING',
+      created_at: new Date().toISOString().split('T')[0]
+    };
+
+    // Simpan ke daftar pesanan
+    this._orders.update(list => [created, ...list]);
+
+    // Kurangi stok produk pada listings
+    this._listings.update(list =>
+      list.map(item =>
+        item.id === orderData.listing_id
+          ? { ...item, stock: Math.max(0, item.stock - orderData.quantity) }
+          : item
+      )
+    );
+
+    return created;
   }
 }

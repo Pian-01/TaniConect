@@ -1,156 +1,196 @@
-<div class="settings-container">
-  <div class="settings-header">
+<div class="settings-page">
+  <div class="page-header">
     <div>
-      <h1>Pengaturan & Profil</h1>
-      <p>Kelola informasi akun, mode peran aktif, dan profil lahan pertanian Anda.</p>
+      <h2>Pengaturan</h2>
+      <p>Kelola mode peran aktif, preferensi notifikasi, dan keamanan akun TaniConnect Anda.</p>
     </div>
 
-    @if (successMessage()) {
-      <div class="toast-success">
-        ✅ {{ successMessage() }}
-      </div>
-    }
+    <button type="button" class="btn-profile-link" (click)="goToProfile()">
+      Buka Halaman Profil →
+    </button>
   </div>
 
-  @if (authService.currentUser(); as user) {
-    <!-- Kartu Ringkasan & Simulasi Pengalih Role (Tabel: users, roles, user_roles) -->
-    <div class="card profile-summary-card">
-      <div class="profile-identity">
-        <div class="avatar-large">{{ authService.userInitials() }}</div>
-        <div class="identity-details">
-          <div class="name-row">
-            <h2>{{ user.name }}</h2>
-            <span class="badge-status">{{ user.status }}</span>
-          </div>
-          <p class="username-text">@{{ user.username }} • {{ user.email }}</p>
-          <div class="roles-list">
-            <span class="role-label">Peran Terdaftar:</span>
-            @for (r of user.roles; track r) {
-              <span class="role-chip">{{ r }}</span>
-            }
-          </div>
-        </div>
-      </div>
-
-      <div class="role-switcher-box">
-        <span class="switcher-title">Mode Tampilan Aktif:</span>
-        <div class="switcher-buttons">
-          <button
-            type="button"
-            class="switch-btn"
-            [class.active]="authService.activeRole() === 'FARMER'"
-            (click)="onSwitchRole('FARMER')"
-          >
-            🌱 Mode Petani
-          </button>
-          <button
-            type="button"
-            class="switch-btn"
-            [class.active]="authService.activeRole() === 'BUYER'"
-            (click)="onSwitchRole('BUYER')"
-          >
-            🛒 Mode Pembeli
-          </button>
-        </div>
-
-        <button type="button" class="btn-logout" (click)="logout()">
-          🚪 Keluar (Logout)
-        </button>
-      </div>
-    </div>
-
-    <div class="forms-grid">
-      <!-- Form 1: Data Akun Pengguna (Tabel 2.1: users) -->
-      <form class="card form-card" (ngSubmit)="saveAccount()">
-        <div class="card-title">
-          <h3>Informasi Akun</h3>
-          <span class="table-tag">Tabel: users</span>
-        </div>
-
-        <div class="form-group">
-          <label for="name">Nama Lengkap</label>
-          <input id="name" type="text" [(ngModel)]="name" name="name" required />
-        </div>
-
-        <div class="form-group">
-          <label for="username">Username</label>
-          <input id="username" type="text" [(ngModel)]="username" name="username" required />
-        </div>
-
-        <div class="form-group">
-          <label for="email">Alamat Email</label>
-          <input id="email" type="email" [(ngModel)]="email" name="email" required />
-        </div>
-
-        <div class="form-group">
-          <label for="phone">Nomor Telepon / WhatsApp</label>
-          <input id="phone" type="text" [(ngModel)]="phone" name="phone" placeholder="08..." />
-        </div>
-
-        <button type="submit" class="btn-primary">Simpan Perubahan Akun</button>
-      </form>
-
-      <!-- Form 2: Profil Lahan Petani (Tabel 2.5: farmer_profiles & 2.4: districts) -->
-      <form class="card form-card" (ngSubmit)="saveFarmerProfile()">
-        <div class="card-title">
-          <div>
-            <h3>Profil Lahan Petani</h3>
-            <span class="table-tag">Tabel: farmer_profiles & districts</span>
-          </div>
-          @if (user.farmer_profile; as fp) {
-            <span
-              class="verification-badge"
-              [class.verified]="fp.verification_status === 'VERIFIED'"
-            >
-              {{ fp.verification_status === 'VERIFIED' ? '✔ Terverifikasi' : '⏳ Menunggu Verifikasi' }}
-            </span>
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="farmName">Nama Kebun / Lahan</label>
-          <input
-            id="farmName"
-            type="text"
-            [(ngModel)]="farmName"
-            name="farmName"
-            placeholder="Contoh: Kebun Subur Makmur"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="district">Wilayah Kecamatan (District)</label>
-          <select id="district" [(ngModel)]="districtId" name="districtId">
-            @for (d of authService.districts(); track d.id) {
-              <option [value]="d.id">{{ d.name }} — {{ d.city }}, {{ d.province }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="address">Alamat Lengkap Lahan</label>
-          <input
-            id="address"
-            type="text"
-            [(ngModel)]="address"
-            name="address"
-            placeholder="Nama jalan, desa, RT/RW"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="bio">Deskripsi / Komoditas Unggulan</label>
-          <textarea
-            id="bio"
-            rows="3"
-            [(ngModel)]="bio"
-            name="bio"
-            placeholder="Ceritakan hasil tani utama Anda..."
-          ></textarea>
-        </div>
-
-        <button type="submit" class="btn-primary">Simpan Profil Petani</button>
-      </form>
+  @if (statusMessage(); as msg) {
+    <div class="status-banner" [class.error]="statusType() === 'error'">
+      {{ msg }}
     </div>
   }
+
+  <!-- Kartu 1: Mode Peran Aktif -->
+  <section class="settings-card">
+    <div class="card-head">
+      <div>
+        <h3>Mode Peran Tampilan</h3>
+        <p>Pilih peran utama saat berinteraksi di Marketplace dan Komunitas.</p>
+      </div>
+      <span class="active-badge">
+        Aktif: {{ authService.activeRole() === 'FARMER' ? 'Petani' : 'Pembeli' }}
+      </span>
+    </div>
+
+    <div class="role-selector-grid">
+      <div
+        class="role-option"
+        [class.selected]="authService.activeRole() === 'FARMER'"
+        (click)="switchRole('FARMER')"
+      >
+        <div class="role-top">
+          <div class="role-title-wrap">
+            <span class="role-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+              </svg>
+            </span>
+            <strong>Mode Petani (Farmer)</strong>
+          </div>
+          <span class="radio-dot"></span>
+        </div>
+        <p>Dapat memposting hasil panen baru (+ Jual Produk), mengelola stok etalase, dan menerima negosiasi pembeli.</p>
+      </div>
+
+      <div
+        class="role-option"
+        [class.selected]="authService.activeRole() === 'BUYER'"
+        (click)="switchRole('BUYER')"
+      >
+        <div class="role-top">
+          <div class="role-title-wrap">
+            <span class="role-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+              </svg>
+            </span>
+            <strong>Mode Pembeli (Buyer)</strong>
+          </div>
+          <span class="radio-dot"></span>
+        </div>
+        <p>Fokus mencari komoditas segar langsung dari kebun, melakukan pemesanan, dan bernegosiasi harga grosir.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grid 2 Kolom: Preferensi Notifikasi & Keamanan -->
+  <div class="settings-grid">
+    <!-- Kartu 2: Preferensi Notifikasi -->
+    <section class="settings-card">
+      <div class="card-head">
+        <div>
+          <h3>Preferensi Notifikasi</h3>
+          <p>Atur jenis pemberitahuan yang ingin Anda terima.</p>
+        </div>
+      </div>
+
+      <div class="toggle-list">
+        <label class="toggle-item">
+          <div class="toggle-text">
+            <strong>Pesan Negosiasi Baru</strong>
+            <span>Notifikasi saat mitra mengirim pesan baru di ruang Chat.</span>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" [ngModel]="notifChat()" (ngModelChange)="notifChat.set($event)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="toggle-item">
+          <div class="toggle-text">
+            <strong>Peringatan Perubahan Harga Pasar</strong>
+            <span>Pemberitahuan harian saat harga komoditas utama naik atau turun signifikan.</span>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" [ngModel]="notifPriceAlert()" (ngModelChange)="notifPriceAlert.set($event)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="toggle-item">
+          <div class="toggle-text">
+            <strong>Status Pesanan Marketplace</strong>
+            <span>Update konfirmasi pesanan dan jadwal pengiriman hasil panen.</span>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" [ngModel]="notifOrder()" (ngModelChange)="notifOrder.set($event)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="toggle-item">
+          <div class="toggle-text">
+            <strong>Balasan Diskusi Komunitas</strong>
+            <span>Notifikasi saat anggota lain mengomentari topik diskusi Anda.</span>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" [ngModel]="notifCommunity()" (ngModelChange)="notifCommunity.set($event)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="card-footer">
+        <button type="button" class="btn-save" (click)="saveNotificationPreferences()">
+          Simpan Preferensi
+        </button>
+      </div>
+    </section>
+
+    <!-- Kartu 3: Keamanan & Kata Sandi -->
+    <section class="settings-card">
+      <div class="card-head">
+        <div>
+          <h3>Keamanan &amp; Kata Sandi</h3>
+          <p>Perbarui kata sandi secara berkala untuk menjaga keamanan akun.</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="updatePassword()" class="password-form">
+        <div class="field">
+          <label>Kata Sandi Saat Ini</label>
+          <input
+            type="password"
+            [(ngModel)]="currentPassword"
+            name="currentPassword"
+            placeholder="Masukkan kata sandi lama..."
+          />
+        </div>
+
+        <div class="field">
+          <label>Kata Sandi Baru</label>
+          <input
+            type="password"
+            [(ngModel)]="newPassword"
+            name="newPassword"
+            placeholder="Minimal 6 karakter..."
+          />
+        </div>
+
+        <div class="field">
+          <label>Konfirmasi Kata Sandi Baru</label>
+          <input
+            type="password"
+            [(ngModel)]="confirmPassword"
+            name="confirmPassword"
+            placeholder="Ulangi kata sandi baru..."
+          />
+        </div>
+
+        <div class="card-footer">
+          <button type="submit" class="btn-save">Ubah Kata Sandi</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Kartu 4: Keluar Sesi -->
+  <section class="settings-card danger-card">
+    <div class="danger-row">
+      <div>
+        <h3>Keluar dari Akun</h3>
+        <p>Mengakhiri sesi aktif pada perangkat ini. Anda dapat masuk kembali kapan saja.</p>
+      </div>
+      <button type="button" class="btn-logout" (click)="logout()">Keluar (Logout)</button>
+    </div>
+  </section>
 </div>

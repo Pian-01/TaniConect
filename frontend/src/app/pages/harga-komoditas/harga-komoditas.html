@@ -1,8 +1,8 @@
 <div class="price-page">
   <div class="page-header">
     <div>
-      <h2>Informasi Harga Komoditas</h2>
-      <p>Pantau pergerakan harga pangan harian di tingkat petani dan pasar induk wilayah Malang.</p>
+      <h2>Harga Komoditas</h2>
+      <p>Pantau pergerakan harga pangan harian di tingkat petani dan pasar induk wilayah Lumajang &amp; Jawa Timur.</p>
     </div>
 
     @if (isFarmer()) {
@@ -12,6 +12,7 @@
     }
   </div>
 
+  <!-- Kartu Ringkasan 3 Kolom -->
   <div class="summary-grid">
     <div class="summary-card">
       <span class="summary-label">Total Komoditas Terpantau</span>
@@ -20,7 +21,7 @@
     </div>
 
     @if (topGainer(); as gainer) {
-      <div class="summary-card up-card">
+      <div class="summary-card">
         <span class="summary-label">Kenaikan Tertinggi</span>
         <strong class="summary-value">{{ gainer.commodity_name }}</strong>
         <span class="badge-up">
@@ -30,7 +31,7 @@
     }
 
     @if (topDropper(); as dropper) {
-      <div class="summary-card down-card">
+      <div class="summary-card">
         <span class="summary-label">Penurunan Terdalam</span>
         <strong class="summary-value">{{ dropper.commodity_name }}</strong>
         <span class="badge-down">
@@ -40,6 +41,7 @@
     }
   </div>
 
+  <!-- Bar Filter Wilayah & Kategori -->
   <div class="filter-bar">
     <div class="filter-group">
       <label>Wilayah Pasar:</label>
@@ -74,6 +76,7 @@
     </div>
   </div>
 
+  <!-- Tabel Harga Komoditas -->
   <div class="table-card">
     <table class="price-table">
       <thead>
@@ -83,7 +86,7 @@
           <th>Harga Kemarin</th>
           <th>Harga Hari Ini</th>
           <th>Perubahan</th>
-          <th>Sumber & Tanggal</th>
+          <th>Sumber &amp; Tanggal</th>
         </tr>
       </thead>
       <tbody>
@@ -93,7 +96,7 @@
               <div class="comm-name">{{ item.commodity_name }}</div>
               <span class="comm-cat">{{ item.category_name }}</span>
             </td>
-            <td>{{ item.region_name }}</td>
+            <td class="region-cell">{{ item.region_name }}</td>
             <td class="prev-price">Rp {{ item.previous_price | number:'1.0-0' }}</td>
             <td class="curr-price">
               Rp {{ item.price | number:'1.0-0' }} <small>/ {{ item.unit }}</small>
@@ -125,12 +128,13 @@
     </table>
   </div>
 
+  <!-- Modal Laporkan Harga Pasar -->
   @if (showPriceModal()) {
     <div class="modal-backdrop" (click)="showPriceModal.set(false)">
       <div class="modal-box" (click)="$event.stopPropagation()">
         <div class="modal-head">
           <h3>Laporkan Harga Komoditas</h3>
-          <button class="close-btn" (click)="showPriceModal.set(false)">&times;</button>
+          <button type="button" class="close-btn" (click)="showPriceModal.set(false)">&times;</button>
         </div>
 
         <form (ngSubmit)="submitNewPrice()" class="modal-body">

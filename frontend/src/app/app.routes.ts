@@ -22,4 +22,5 @@ export const routes: Routes = [
   { path: 'bantuan', component: Bantuan },
   { path: 'login', component: Login },
   { path: 'register', component: Register },
+  {path: 'profil', loadComponent: () => import('./pages/profil/profil').then(m => m.Profil)},
 ];

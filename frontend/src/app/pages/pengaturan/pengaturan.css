@@ -1,267 +1,393 @@
-.settings-container {
-  padding: 24px;
-  max-width: 1100px;
-  margin: 0 auto;
+.settings-page {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  padding-bottom: 36px;
 }
 
-.settings-header {
+/* Header Halaman */
+.page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
 }
 
-.settings-header h1 {
-  margin: 0;
+.page-header h2 {
+  margin: 0 0 3px 0;
   font-size: 24px;
-  color: #1f2937;
+  font-weight: 800;
+  color: #111827;
 }
 
-.settings-header p {
-  margin: 4px 0 0;
-  color: #6b7280;
-  font-size: 14px;
+.page-header p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
 }
 
-.toast-success {
-  background-color: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.card {
+.btn-profile-link {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  color: #165b25;
+  border: 1px solid #cce3d1;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-profile-link:hover {
+  background: #eaf4ec;
+}
+
+/* Status Banner */
+.status-banner {
+  background: #eaf4ec;
+  border: 1px solid #bbf7d0;
+  color: #165b25;
+  padding: 12px 16px;
   border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  font-size: 13.5px;
+  font-weight: 700;
 }
 
-.profile-summary-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 20px;
+.status-banner.error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
 }
 
-.profile-identity {
+/* Kartu Umum */
+.settings-card {
+  background: #ffffff;
+  border: 1px solid #e8eeea;
+  border-radius: 16px;
+  padding: 20px 22px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 16px;
 }
 
-.avatar-large {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background-color: #16a34a;
-  color: #ffffff;
-  font-size: 22px;
-  font-weight: 700;
+.card-head {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.name-row {
+.card-head h3 {
+  margin: 0 0 3px 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.card-head p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.active-badge {
+  background: #eaf4ec;
+  color: #165b25;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Mode Peran Tampilan */
+.role-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.role-option {
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.role-option:hover {
+  border-color: #9ec9a7;
+  background: #fafcfb;
+}
+
+.role-option.selected {
+  border-color: #165b25;
+  background: #f3f9f4;
+}
+
+.role-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.role-title-wrap {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.name-row h2 {
-  margin: 0;
-  font-size: 18px;
+.role-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #eaf4ec;
+  color: #165b25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.role-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.role-top strong {
+  font-size: 14.5px;
+  font-weight: 800;
   color: #111827;
 }
 
-.badge-status {
-  background-color: #dcfce7;
-  color: #15803d;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
+.radio-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  position: relative;
+  flex-shrink: 0;
 }
 
-.username-text {
-  margin: 4px 0 8px;
-  font-size: 13px;
-  color: #6b7280;
+.role-option.selected .radio-dot {
+  border-color: #165b25;
 }
 
-.roles-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
+.role-option.selected .radio-dot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #165b25;
 }
 
-.role-label {
-  color: #6b7280;
+.role-option p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
 }
 
-.role-chip {
-  background-color: #f3f4f6;
-  color: #374151;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-weight: 600;
-}
-
-.role-switcher-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.switcher-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: #4b5563;
-}
-
-.switcher-buttons {
-  display: flex;
-  gap: 8px;
-  background-color: #f3f4f6;
-  padding: 4px;
-  border-radius: 8px;
-}
-
-.switch-btn {
-  border: none;
-  background: transparent;
-  padding: 8px 14px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #4b5563;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.switch-btn.active {
-  background-color: #16a34a;
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.forms-grid {
+/* Grid 2 Kolom */
+.settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 20px;
+  align-items: stretch;
 }
 
-.form-card {
+/* Toggle Switch List */
+.toggle-list {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1;
 }
 
-.card-title {
+.toggle-item {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  border-bottom: 1px solid #f3f4f6;
+  align-items: center;
+  gap: 16px;
   padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
 }
 
-.card-title h3 {
-  margin: 0;
-  font-size: 16px;
+.toggle-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-text strong {
+  font-size: 13.5px;
+  font-weight: 700;
   color: #111827;
 }
 
-.table-tag {
-  font-size: 11px;
-  color: #6b7280;
-  font-family: monospace;
-}
-
-.verification-badge {
+.toggle-text span {
   font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background-color: #fef3c7;
-  color: #b45309;
+  color: #64748b;
+  line-height: 1.4;
 }
 
-.verification-badge.verified {
-  background-color: #dcfce7;
-  color: #15803d;
+.switch-wrap {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
 }
 
-.form-group {
+.switch-wrap input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  background-color: #cbd5e1;
+  border-radius: 999px;
+  transition: 0.2s;
+}
+
+.switch-slider::before {
+  content: '';
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+
+.switch-wrap input:checked + .switch-slider {
+  background-color: #165b25;
+}
+
+.switch-wrap input:checked + .switch-slider::before {
+  transform: translateX(18px);
+}
+
+/* Form Kata Sandi */
+.password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  flex: 1;
+}
+
+.field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.form-group label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #374151;
+.field label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
-  padding: 10px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 14px;
+.field input {
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 13.5px;
   color: #111827;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.15s ease;
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  border-color: #16a34a;
+.field input:focus {
+  border-color: #165b25;
 }
 
-.btn-primary {
-  margin-top: 6px;
-  background-color: #16a34a;
+.card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.btn-save {
+  background: #2e7d32;
   color: #ffffff;
   border: none;
-  padding: 11px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background 0.15s ease;
 }
 
-.btn-primary:hover {
-  background-color: #15803d;
+.btn-save:hover {
+  background: #165b25;
+}
+
+/* Danger Card */
+.danger-card {
+  border-color: #fee2e2;
+  background: #fffafa;
+}
+
+.danger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.danger-row h3 {
+  margin: 0 0 3px 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #b91c1c;
+}
+
+.danger-row p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
 }
 
 .btn-logout {
-  margin-top: 6px;
-  padding: 8px 14px;
-  background-color: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  border-radius: 6px;
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background 0.15s ease;
 }
 
 .btn-logout:hover {
-  background-color: #fee2e2;
+  background: #b91c1c;
+}
+
+@media (max-width: 900px) {
+  .role-selector-grid,
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
 }

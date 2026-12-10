@@ -1,0 +1,234 @@
+<div class="profile-page">
+  @if (saveSuccess()) {
+    <div class="alert-success">
+      Perubahan profil akun dan data lahan berhasil disimpan!
+    </div>
+  }
+
+  <!-- Kartu Sampul & Identitas Utama (sesuai desain Figma) -->
+  <section class="profile-hero-card">
+    <div class="cover-banner">
+      <div class="photo-placeholder-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span>(ganti foto)</span>
+      </div>
+    </div>
+
+    <div class="hero-content-row">
+      <div class="identity-left">
+        <div class="avatar-square">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span>(ganti foto)</span>
+        </div>
+
+        <div class="identity-text">
+          <h2 class="user-fullname">{{ fullName() }}</h2>
+          <div class="user-role-label">
+            {{ authService.activeRole() === 'FARMER' ? 'Petani Muda' : 'Pembeli Mitra' }}
+          </div>
+          <div class="user-location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>{{ districtName() }}</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-edit-profile" (click)="toggleEdit()">
+        {{ isEditing() ? 'Batal Edit' : 'Edit Profil' }}
+      </button>
+    </div>
+
+    <!-- Tab Pills: Postingan | Transaksi | Ulasan -->
+    <div class="profile-tabs">
+      <button
+        type="button"
+        class="tab-pill"
+        [class.active]="activeTab() === 'POSTINGAN'"
+        (click)="activeTab.set('POSTINGAN')"
+      >
+        Postingan
+      </button>
+      <button
+        type="button"
+        class="tab-pill"
+        [class.active]="activeTab() === 'TRANSAKSI'"
+        (click)="activeTab.set('TRANSAKSI')"
+      >
+        Transaksi
+      </button>
+      <button
+        type="button"
+        class="tab-pill"
+        [class.active]="activeTab() === 'ULASAN'"
+        (click)="activeTab.set('ULASAN')"
+      >
+        Ulasan
+      </button>
+    </div>
+  </section>
+
+  <!-- Mode Lihat vs Mode Edit -->
+  @if (!isEditing()) {
+    <!-- Konten Sesuai Tab Aktif -->
+    @if (activeTab() === 'POSTINGAN') {
+      <section class="content-card">
+        <h3 class="card-section-title">Postingan terbaru</h3>
+        <div class="highlight-title">Persiapan musim tanam di Lumajang</div>
+        <p class="highlight-desc">{{ bio() }}</p>
+
+        @if (myPosts().length > 0) {
+          <div class="extra-list">
+            @for (post of myPosts(); track post.id) {
+              <div class="mini-row">
+                <strong>{{ post.title }}</strong>
+                <span>{{ post.topic }} • {{ post.created_at }}</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    } @else if (activeTab() === 'TRANSAKSI') {
+      <section class="content-card">
+        <div class="card-row-head">
+          <div>
+            <h3 class="card-section-title">Etalase & Riwayat Transaksi</h3>
+            <p class="highlight-desc">Daftar produk aktif dan pesanan yang terhubung dengan akun {{ fullName() }}.</p>
+          </div>
+          <button type="button" class="btn-link" (click)="navigateTo('/marketplace')">
+            Buka Marketplace →
+          </button>
+        </div>
+
+        <div class="extra-list">
+          @for (item of myListings(); track item.id) {
+            <div class="mini-row">
+              <div>
+                <strong>{{ item.title }}</strong>
+                <div class="sub-detail">Stok: {{ item.stock }} {{ item.unit }} • {{ item.district_name }}</div>
+              </div>
+              <span class="price-tag">Rp {{ item.price | number:'1.0-0' }} / {{ item.unit }}</span>
+            </div>
+          } @empty {
+            <p class="highlight-desc">Belum ada produk aktif yang terdaftar.</p>
+          }
+        </div>
+      </section>
+    } @else if (activeTab() === 'ULASAN') {
+      <section class="content-card">
+        <h3 class="card-section-title">Ulasan Mitra & Pembeli</h3>
+        <div class="extra-list">
+          @for (rev of reviews; track rev.id) {
+            <div class="mini-row column">
+              <div class="rev-top">
+                <strong>{{ rev.reviewer }}</strong>
+                <span class="rating-pill">★ {{ rev.rating }} • {{ rev.date }}</span>
+              </div>
+              <p class="highlight-desc">{{ rev.comment }}</p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Section: Fitur Unggulan (3 Kartu Bawah) -->
+    <section class="featured-section">
+      <h3 class="section-heading">Fitur Unggulan</h3>
+
+      <div class="featured-grid">
+        @for (feat of featuredMenus; track feat.title) {
+          <div class="featured-card" (click)="navigateTo(feat.route)">
+            <div class="feat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+              </svg>
+            </div>
+            <h4 class="feat-title">{{ feat.title }}</h4>
+            <p class="feat-desc">{{ feat.desc }}</p>
+          </div>
+        }
+      </div>
+    </section>
+  } @else {
+    <!-- Mode Edit Profil & Kebun (tetap dipertahankan lengkap) -->
+    <form (ngSubmit)="saveProfile()" class="edit-grid">
+      <section class="content-card form-card">
+        <h3 class="card-section-title">Edit Informasi Akun</h3>
+
+        <div class="field">
+          <label>Nama Lengkap *</label>
+          <input type="text" [(ngModel)]="fullName" name="fullName" required />
+        </div>
+
+        <div class="field">
+          <label>Username *</label>
+          <input type="text" [(ngModel)]="username" name="username" required />
+        </div>
+
+        <div class="field">
+          <label>Alamat Email</label>
+          <input type="email" [(ngModel)]="email" name="email" />
+        </div>
+
+        <div class="field">
+          <label>Nomor WhatsApp</label>
+          <input type="text" [(ngModel)]="phone" name="phone" />
+        </div>
+
+        <div class="field">
+          <label>Catatan / Bio Singkat</label>
+          <textarea rows="3" [(ngModel)]="bio" name="bio"></textarea>
+        </div>
+      </section>
+
+      <section class="content-card form-card">
+        <h3 class="card-section-title">Edit Profil Kebun & Lahan</h3>
+
+        <div class="field">
+          <label>Nama Kebun / Lahan</label>
+          <input type="text" [(ngModel)]="farmName" name="farmName" />
+        </div>
+
+        <div class="field">
+          <label>Lokasi / Wilayah</label>
+          <select [(ngModel)]="districtName" name="districtName">
+            @for (d of districts; track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Luas Lahan Garapan</label>
+          <input type="text" [(ngModel)]="farmArea" name="farmArea" />
+        </div>
+
+        <div class="field">
+          <label>Komoditas Utama</label>
+          <input type="text" [(ngModel)]="mainCommodities" name="mainCommodities" />
+        </div>
+
+        <div class="field">
+          <label>Alamat Lengkap Lahan</label>
+          <textarea rows="2" [(ngModel)]="farmAddress" name="farmAddress"></textarea>
+        </div>
+      </section>
+
+      <div class="edit-footer">
+        <button type="button" class="btn-edit-profile" (click)="toggleEdit()">Batal</button>
+        <button type="submit" class="btn-save-primary">Simpan Perubahan Profil</button>
+      </div>
+    </form>
+  }
+</div>

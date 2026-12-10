@@ -1,87 +1,87 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
-import { RoleName } from '../../models/user.model';
 
 @Component({
   selector: 'app-pengaturan',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './pengaturan.html',
-  styleUrl: './pengaturan.css',
+  styleUrl: './pengaturan.css'
 })
-export class Pengaturan implements OnInit {
-  readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
+export class Pengaturan {
+  authService = inject(AuthService);
+  private router = inject(Router);
 
-  // State form Tabel 2.1: users
-  name = '';
-  username = '';
-  email = '';
-  phone = '';
+  // Feedback banner
+  statusMessage = signal<string | null>(null);
+  statusType = signal<'success' | 'error'>('success');
 
-  // State form Tabel 2.5: farmer_profiles
-  farmName = '';
-  districtId = 1;
-  address = '';
-  bio = '';
+  // Preferensi Notifikasi
+  notifChat = signal(true);
+  notifPriceAlert = signal(true);
+  notifCommunity = signal(true);
+  notifOrder = signal(true);
 
-  // Notifikasi feedback simpan
-  successMessage = signal<string | null>(null);
+  // Form Ubah Password
+  currentPassword = '';
+  newPassword = '';
+  confirmPassword = '';
 
-  ngOnInit(): void {
-    const user = this.authService.currentUser();
-    if (user) {
-      this.name = user.name;
-      this.username = user.username;
-      this.email = user.email;
-      this.phone = user.phone ?? '';
-
-      if (user.farmer_profile) {
-        this.farmName = user.farmer_profile.farm_name ?? '';
-        this.districtId = user.farmer_profile.district_id;
-        this.address = user.farmer_profile.address ?? '';
-        this.bio = user.farmer_profile.bio ?? '';
-      }
+  switchRole(role: 'FARMER' | 'BUYER') {
+    if (typeof (this.authService as any).setRole === 'function') {
+      (this.authService as any).setRole(role);
+    } else if (typeof (this.authService as any).activeRole?.set === 'function') {
+      (this.authService as any).activeRole.set(role);
     }
+    this.showBanner(
+      `Mode tampilan berhasil dialihkan ke ${role === 'FARMER' ? 'Petani (Farmer)' : 'Pembeli (Buyer)'}.`,
+      'success'
+    );
   }
 
-  onSwitchRole(role: RoleName): void {
-    this.authService.switchActiveRole(role);
-    this.showToast(`Mode tampilan dialihkan ke ${role === 'FARMER' ? 'Petani' : 'Pembeli'}.`);
+  saveNotificationPreferences() {
+    this.showBanner('Preferensi notifikasi berhasil diperbarui.', 'success');
   }
 
-  saveAccount(): void {
-    this.authService.updateUserAccount({
-      name: this.name,
-      username: this.username,
-      email: this.email,
-      phone: this.phone,
-    });
-    this.showToast('Informasi akun berhasil diperbarui!');
+  updatePassword() {
+    if (!this.currentPassword || !this.newPassword || !this.confirmPassword) {
+      this.showBanner('Mohon lengkapi seluruh kolom kata sandi.', 'error');
+      return;
+    }
+
+    if (this.newPassword.length < 6) {
+      this.showBanner('Kata sandi baru minimal 6 karakter.', 'error');
+      return;
+    }
+
+    if (this.newPassword !== this.confirmPassword) {
+      this.showBanner('Konfirmasi kata sandi baru tidak cocok.', 'error');
+      return;
+    }
+
+    this.currentPassword = '';
+    this.newPassword = '';
+    this.confirmPassword = '';
+    this.showBanner('Kata sandi akun berhasil diperbarui!', 'success');
   }
 
-  saveFarmerProfile(): void {
-    this.authService.updateFarmerProfile({
-      farm_name: this.farmName,
-      district_id: Number(this.districtId),
-      address: this.address,
-      bio: this.bio,
-    });
-    this.showToast('Profil lahan petani berhasil disimpan!');
+  goToProfile() {
+    this.router.navigate(['/profil']);
   }
 
-  logout(): void {
-    this.authService.logout();
+  logout() {
+    if (typeof (this.authService as any).logout === 'function') {
+      (this.authService as any).logout();
+    }
     this.router.navigate(['/login']);
   }
 
-  private showToast(msg: string): void {
-    this.successMessage.set(msg);
-    setTimeout(() => {
-      this.successMessage.set(null);
-    }, 3000);
+  private showBanner(msg: string, type: 'success' | 'error') {
+    this.statusMessage.set(msg);
+    this.statusType.set(type);
+    setTimeout(() => this.statusMessage.set(null), 4000);
   }
 }

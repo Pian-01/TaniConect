@@ -1,14 +1,42 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { Router, RouterLink, NavigationEnd } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../services/auth';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './header.html',
-  styleUrl: './header.css',
+  styleUrl: './header.css'
 })
 export class Header {
-  readonly authService = inject(AuthService);
+  authService = inject(AuthService);
+  private router = inject(Router);
+
+  private routeTitles: Record<string, string> = {
+    '/beranda': 'Beranda',
+    '/marketplace': 'Marketplace',
+    '/komunitas': 'Komunitas',
+    '/harga-komoditas': 'Harga Komoditas',
+    '/chat': 'Chat',
+    '/notifikasi': 'Notifikasi',
+    '/profil': 'Profil Saya',
+    '/pengaturan': 'Pengaturan',
+    '/bantuan': 'Bantuan'
+  };
+
+  pageTitle = toSignal(
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => {
+        const currentPath = this.router.url.split('?')[0];
+        return this.routeTitles[currentPath] || 'Beranda';
+      })
+    ),
+    { initialValue: 'Beranda' }
+  );
 }

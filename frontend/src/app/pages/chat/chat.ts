@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../core/services/chat';
@@ -16,6 +16,7 @@ export class Chat {
   authService = inject(AuthService);
 
   messageInput = '';
+  callNotice = signal<string | null>(null);
 
   conversations = this.chatService.filteredConversations;
   activeChat = this.chatService.activeConversation;
@@ -26,6 +27,18 @@ export class Chat {
 
   get currentUserName(): string {
     return this.authService.currentUser()?.name || 'Alfian Ishaq';
+  }
+
+  openFirstConversation() {
+    const list = this.conversations();
+    if (list.length > 0) {
+      this.chatService.selectConversation(list[0].id);
+    }
+  }
+
+  triggerCall(type: 'Voice Call' | 'Video Call', partnerName: string) {
+    this.callNotice.set(`Menghubungkan ${type} dengan ${partnerName}...`);
+    setTimeout(() => this.callNotice.set(null), 3000);
   }
 
   send() {

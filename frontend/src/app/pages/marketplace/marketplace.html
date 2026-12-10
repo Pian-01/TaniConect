@@ -1,51 +1,52 @@
-<div class="marketplace-container">
-  <!-- Header Halaman & Tombol Jual Produk -->
-  <div class="marketplace-header">
+<div class="marketplace-page">
+  <!-- Header Halaman -->
+  <div class="page-header">
     <div>
       <h2>Marketplace Hasil Tani</h2>
-      <p>Belanja hasil panen segar langsung dari petani lokal dengan harga transparan.</p>
+      <p>Belanja hasil panen segar langsung dari petani mitra tanpa perantara panjang.</p>
     </div>
 
-    @if (isFarmer()) {
-      <button class="btn-jual" (click)="openAddModal()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-        <span>Jual Produk</span>
+    <div class="header-actions">
+      <button class="btn-orders" (click)="showOrdersModal.set(true)">
+        Pesanan Saya ({{ orders().length }})
       </button>
-    }
+
+      @if (authService.activeRole() === 'FARMER') {
+        <button class="btn-sell" (click)="showSellModal.set(true)">
+          + Jual Produk
+        </button>
+      }
+    </div>
   </div>
 
-  <!-- Bar Pencarian & Filter Kategori -->
-  <div class="filter-section">
-    <div class="market-search">
+  <!-- Pencarian & Filter Kategori -->
+  <div class="filter-bar">
+    <div class="search-input">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
       <input
         type="text"
-        placeholder="Cari komoditas, nama produk, petani, atau kecamatan..."
+        placeholder="Cari komoditas, nama petani, atau kecamatan..."
         [ngModel]="marketplaceService.searchQuery()"
-        (ngModelChange)="onSearchChange($event)"
+        (ngModelChange)="marketplaceService.searchQuery.set($event)"
       />
     </div>
 
-    <div class="category-pills">
+    <div class="category-chips">
       <button
-        class="pill-btn"
+        class="chip"
         [class.active]="marketplaceService.selectedCategoryId() === null"
-        (click)="selectCategory(null)"
+        (click)="marketplaceService.selectedCategoryId.set(null)"
       >
-        Semua Produk
+        Semua Kategori
       </button>
-
       @for (cat of categories(); track cat.id) {
         <button
-          class="pill-btn"
+          class="chip"
           [class.active]="marketplaceService.selectedCategoryId() === cat.id"
-          (click)="selectCategory(cat.id)"
+          (click)="marketplaceService.selectedCategoryId.set(cat.id)"
         >
           {{ cat.name }}
         </button>
@@ -53,124 +54,245 @@
     </div>
   </div>
 
-  <!-- Grid Produk -->
-  @if (filteredListings().length > 0) {
-    <div class="product-grid">
-      @for (item of filteredListings(); track item.id) {
-        <div class="product-card">
-          <div class="product-image-wrapper">
-            <img [src]="item.image_url" [alt]="item.title" />
-            <span class="category-badge">{{ item.category_name }}</span>
+  <!-- Grid Kartu Produk -->
+  <div class="product-grid">
+    @for (item of listings(); track item.id) {
+      <article class="product-card">
+        <div class="card-image" (click)="openCheckout(item)">
+          <img [src]="item.image_url" [alt]="item.title" />
+          <span class="badge-category">{{ item.category_name }}</span>
+          <span class="badge-stock">Stok: {{ item.stock }} {{ item.unit }}</span>
+        </div>
+
+        <div class="card-body">
+          <div class="farmer-meta">
+            <span>{{ item.farmer_name }}</span>
+            <span>•</span>
+            <span>{{ item.district_name }}</span>
           </div>
 
-          <div class="product-body">
-            <div class="commodity-label">{{ item.commodity_name }}</div>
-            <h3 class="product-title">{{ item.title }}</h3>
+          <h3 class="product-title" (click)="openCheckout(item)">{{ item.title }}</h3>
+          <p class="product-desc">{{ item.description }}</p>
 
-            <div class="price-row">
+          <div class="price-row">
+            <div>
               <span class="price">Rp {{ item.price | number:'1.0-0' }}</span>
               <span class="unit">/ {{ item.unit }}</span>
             </div>
+            <span class="min-order">Min. {{ item.min_order }} {{ item.unit }}</span>
+          </div>
 
-            <div class="meta-info">
-              <span class="farmer-location">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>
-                </svg>
-                {{ item.district_name }}
-              </span>
-              <span class="stock-info">Stok: {{ item.stock }} {{ item.unit }}</span>
-            </div>
-
-            <div class="farmer-row">
-              <span class="farmer-name">Oleh: <strong>{{ item.farmer_name }}</strong></span>
-              <span class="min-order">Min. {{ item.min_order }} {{ item.unit }}</span>
-            </div>
-
-            <div class="card-actions">
-              <button class="btn-chat" (click)="chatPetani(item)">Chat</button>
-              <button class="btn-beli" (click)="beliProduk(item)">Beli Sekarang</button>
-            </div>
+          <div class="card-actions">
+            <button class="btn-chat" (click)="chatPetani(item)">Chat</button>
+            <button
+              class="btn-buy"
+              [disabled]="item.stock <= 0"
+              (click)="openCheckout(item)"
+            >
+              {{ item.stock > 0 ? 'Beli Sekarang' : 'Stok Habis' }}
+            </button>
           </div>
         </div>
-      }
-    </div>
-  } @else {
-    <div class="empty-state">
-      <h3>Produk tidak ditemukan</h3>
-      <p>Coba ubah kata kunci pencarian atau pilih kategori komoditas lainnya.</p>
+      </article>
+    } @empty {
+      <div class="empty-state">
+        <h3>Produk tidak ditemukan</h3>
+        <p>Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
+      </div>
+    }
+  </div>
+
+  <!-- MODAL 1: Detail Produk & Checkout -->
+  @if (selectedListing(); as item) {
+    <div class="modal-backdrop" (click)="closeCheckout()">
+      <div class="modal-card checkout-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ lastCreatedOrder() ? 'Pesanan Berhasil Dibuat' : 'Detail Produk & Pemesanan' }}</h3>
+          <button class="close-btn" (click)="closeCheckout()">&times;</button>
+        </div>
+
+        @if (lastCreatedOrder(); as order) {
+          <!-- Tampilan Konfirmasi Sukses -->
+          <div class="order-success-box">
+            <div class="check-circle">✓</div>
+            <h4>Terima kasih, {{ order.buyer_name }}!</h4>
+            <p>Kode Pesanan: <strong>{{ order.order_code }}</strong></p>
+
+            <div class="summary-receipt">
+              <div><span>Produk</span><strong>{{ order.listing_title }}</strong></div>
+              <div><span>Petani Mitra</span><strong>{{ order.farmer_name }}</strong></div>
+              <div><span>Jumlah</span><strong>{{ order.quantity }} {{ order.unit }}</strong></div>
+              <div><span>Metode</span><strong>{{ order.delivery_method === 'DELIVERY' ? 'Diantar Kurir Tani' : 'Ambil di Kebun' }}</strong></div>
+              <div><span>Tujuan</span><strong>{{ order.shipping_address }}</strong></div>
+              <div class="total-line">
+                <span>Total Pembayaran</span>
+                <strong>Rp {{ order.total_price | number:'1.0-0' }}</strong>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button class="btn-chat" (click)="chatPetani(item); closeCheckout()">
+                Konfirmasi via Chat Petani
+              </button>
+              <button class="btn-submit" (click)="closeCheckout()">Selesai</button>
+            </div>
+          </div>
+        } @else {
+          <!-- Form Checkout -->
+          <div class="checkout-content">
+            <div class="product-preview">
+              <img [src]="item.image_url" [alt]="item.title" />
+              <div>
+                <span class="preview-cat">{{ item.category_name }} • {{ item.district_name }}</span>
+                <h4>{{ item.title }}</h4>
+                <p class="preview-farmer">Petani: <strong>{{ item.farmer_name }}</strong></p>
+                <div class="preview-price">
+                  Rp {{ item.price | number:'1.0-0' }} <span>/ {{ item.unit }}</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="full-desc">{{ item.description }}</p>
+
+            <div class="qty-row">
+              <div>
+                <label>Jumlah Pesanan ({{ item.unit }})</label>
+                <small>Min. {{ item.min_order }} {{ item.unit }} • Tersedia {{ item.stock }} {{ item.unit }}</small>
+              </div>
+              <div class="qty-control">
+                <button type="button" (click)="updateQuantity(-1)" [disabled]="orderQuantity() <= item.min_order">−</button>
+                <span>{{ orderQuantity() }}</span>
+                <button type="button" (click)="updateQuantity(1)" [disabled]="orderQuantity() >= item.stock">+</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Metode Pengambilan / Pengiriman</label>
+              <div class="method-toggle">
+                <button
+                  type="button"
+                  [class.active]="deliveryMethod() === 'DELIVERY'"
+                  (click)="deliveryMethod.set('DELIVERY')"
+                >
+                  Diantar ke Alamat
+                </button>
+                <button
+                  type="button"
+                  [class.active]="deliveryMethod() === 'PICKUP'"
+                  (click)="deliveryMethod.set('PICKUP')"
+                >
+                  Ambil Langsung di Kebun
+                </button>
+              </div>
+            </div>
+
+            @if (deliveryMethod() === 'DELIVERY') {
+              <div class="field">
+                <label>Alamat Pengiriman *</label>
+                <input
+                  type="text"
+                  [(ngModel)]="shippingAddress"
+                  placeholder="Masukkan alamat lengkap pengiriman..."
+                />
+              </div>
+            }
+
+            <div class="field">
+              <label>Catatan untuk Petani (Opsional)</label>
+              <input
+                type="text"
+                [(ngModel)]="orderNotes"
+                placeholder="Contoh: Dikemas dalam karung 25kg / petik pagi hari"
+              />
+            </div>
+
+            <div class="checkout-total-bar">
+              <span>Total Tagihan</span>
+              <strong>Rp {{ checkoutTotal() | number:'1.0-0' }}</strong>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn-cancel" (click)="closeCheckout()">Batal</button>
+              <button type="button" class="btn-submit" (click)="submitOrder()">
+                Buat Pesanan Sekarang
+              </button>
+            </div>
+          </div>
+        }
+      </div>
     </div>
   }
 
-  <!-- Modal Tambah Produk (Khusus Petani) -->
-  @if (showAddModal()) {
-    <div class="modal-backdrop" (click)="closeAddModal()">
+  <!-- MODAL 2: Riwayat Pesanan Saya -->
+  @if (showOrdersModal()) {
+    <div class="modal-backdrop" (click)="showOrdersModal.set(false)">
+      <div class="modal-card checkout-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Riwayat Pesanan Saya</h3>
+          <button class="close-btn" (click)="showOrdersModal.set(false)">&times;</button>
+        </div>
+
+        <div class="orders-list">
+          @for (ord of orders(); track ord.id) {
+            <div class="order-item-card">
+              <div class="order-top">
+                <strong>{{ ord.order_code }}</strong>
+                <span class="status-pill">{{ ord.status }}</span>
+              </div>
+              <div class="order-title">{{ ord.listing_title }} ({{ ord.quantity }} {{ ord.unit }})</div>
+              <div class="order-meta">Petani: {{ ord.farmer_name }} • {{ ord.created_at }}</div>
+              <div class="order-price">Total: Rp {{ ord.total_price | number:'1.0-0' }}</div>
+            </div>
+          } @empty {
+            <p class="empty-orders">Belum ada pesanan yang dibuat. Klik "Beli Sekarang" pada produk untuk mulai memesan.</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 3: Tambah Produk Jual (Petani) -->
+  @if (showSellModal()) {
+    <div class="modal-backdrop" (click)="showSellModal.set(false)">
       <div class="modal-card" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>Jual Hasil Panen Baru</h3>
-          <button class="close-btn" (click)="closeAddModal()">&times;</button>
+          <button class="close-btn" (click)="showSellModal.set(false)">&times;</button>
         </div>
 
         <form (ngSubmit)="submitNewListing()" class="modal-form">
-          <div class="form-group">
-            <label>Jenis Komoditas *</label>
-            <select [(ngModel)]="newCommodityId" name="commodityId" required>
-              @for (comm of commodities(); track comm.id) {
-                <option [value]="comm.id">{{ comm.name }} (satuan: {{ comm.unit }})</option>
+          <div class="field">
+            <label>Pilih Komoditas</label>
+            <select [(ngModel)]="newCommodityId" name="commodityId">
+              @for (c of commodities(); track c.id) {
+                <option [value]="c.id">{{ c.name }} ({{ c.unit }})</option>
               }
             </select>
           </div>
 
-          <div class="form-group">
-            <label>Judul Penawaran Produk *</label>
-            <input
-              type="text"
-              [(ngModel)]="newTitle"
-              name="title"
-              placeholder="Contoh: Cabai Merah Keriting Segar Baru Petik"
-              required
-            />
+          <div class="field">
+            <label>Judul Penawaran *</label>
+            <input type="text" [(ngModel)]="newTitle" name="title" placeholder="Contoh: Cabai Rawit Merah Super" required />
           </div>
 
-          <div class="form-row-3">
-            <div class="form-group">
-              <label>Harga (Rp) *</label>
-              <input type="number" [(ngModel)]="newPrice" name="price" placeholder="35000" required />
-            </div>
+          <div class="field">
+            <label>Deskripsi Kualitas</label>
+            <textarea rows="3" [(ngModel)]="newDescription" name="description"></textarea>
+          </div>
 
-            <div class="form-group">
+          <div class="row-2">
+            <div class="field">
+              <label>Harga per Satuan (Rp) *</label>
+              <input type="number" [(ngModel)]="newPrice" name="price" min="500" required />
+            </div>
+            <div class="field">
               <label>Stok Tersedia *</label>
-              <input type="number" [(ngModel)]="newStock" name="stock" placeholder="100" required />
+              <input type="number" [(ngModel)]="newStock" name="stock" min="1" required />
             </div>
-
-            <div class="form-group">
-              <label>Min. Order</label>
-              <input type="number" [(ngModel)]="newMinOrder" name="minOrder" placeholder="1" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>URL Foto Produk (Opsional)</label>
-            <input
-              type="text"
-              [(ngModel)]="newImageUrl"
-              name="imageUrl"
-              placeholder="https://... (kosongkan untuk gambar default)"
-            />
-          </div>
-
-          <div class="form-group">
-            <label>Deskripsi Kualitas & Panen</label>
-            <textarea
-              rows="3"
-              [(ngModel)]="newDescription"
-              name="description"
-              placeholder="Jelaskan kondisi panen, kualitas grade, atau jadwal pengiriman..."
-            ></textarea>
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-cancel" (click)="closeAddModal()">Batal</button>
+            <button type="button" class="btn-cancel" (click)="showSellModal.set(false)">Batal</button>
             <button type="submit" class="btn-submit">Terbitkan Produk</button>
           </div>
         </form>
