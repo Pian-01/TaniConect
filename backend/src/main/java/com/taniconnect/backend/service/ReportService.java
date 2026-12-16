@@ -5,6 +5,10 @@ import com.taniconnect.backend.dto.ReportResponse;
 import com.taniconnect.backend.entity.*;
 import com.taniconnect.backend.repository.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +24,9 @@ public class ReportService {
 
     private static final Set<String> FINAL_STATUSES =
             Set.of("RESOLVED", "REJECTED");
+
+    private static final Set<String> VALID_TARGET_TYPES =
+            Set.of("POST", "COMMENT", "ACCOUNT");
 
     private final ReportRepository reportRepository;
     private final UserRepository userRepository;
@@ -96,6 +103,9 @@ public class ReportService {
                 .toList();
     }
 
+    /**
+     * Legacy unpaginated method retained for backward compatibility.
+     */
     @Transactional(readOnly = true)
     public List<ReportResponse> getAllReports(String status) {
         if (status == null || status.isBlank()) {
@@ -105,15 +115,80 @@ public class ReportService {
                     .toList();
         }
 
-        String normalizedStatus = status.trim().toUpperCase();
-        if (!VALID_STATUSES.contains(normalizedStatus)) {
-            throw new IllegalArgumentException("Status laporan tidak valid");
-        }
-
+        String normalizedStatus = normalizeStatus(status);
         return reportRepository.findByStatusOrderByCreatedAtDesc(normalizedStatus)
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ReportResponse> getAdminReports(
+            String status,
+            String targetType,
+            int page,
+            int size
+    ) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page harus >= 0 dan size harus antara 1-100"
+            );
+        }
+
+        String normalizedStatus = normalizeOptionalStatus(status);
+        String normalizedTargetType = normalizeOptionalTargetType(targetType);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+
+        Page<Report> reports;
+        if (normalizedStatus != null && normalizedTargetType != null) {
+            reports = reportRepository.findByStatusAndTargetTypeOrderByCreatedAtDesc(
+                    normalizedStatus, normalizedTargetType, pageable
+            );
+        } else if (normalizedStatus != null) {
+            reports = reportRepository.findByStatusOrderByCreatedAtDesc(
+                    normalizedStatus, pageable
+            );
+        } else if (normalizedTargetType != null) {
+            reports = reportRepository.findByTargetTypeOrderByCreatedAtDesc(
+                    normalizedTargetType, pageable
+            );
+        } else {
+            reports = reportRepository.findAllByOrderByCreatedAtDesc(pageable);
+        }
+
+        return reports.map(this::toResponse);
+    }
+
+    private String normalizeOptionalStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        return normalizeStatus(status);
+    }
+
+    private String normalizeStatus(String status) {
+        String normalized = status.trim().toUpperCase();
+        if (!VALID_STATUSES.contains(normalized)) {
+            throw new IllegalArgumentException("Status laporan tidak valid");
+        }
+        return normalized;
+    }
+
+    private String normalizeOptionalTargetType(String targetType) {
+        if (targetType == null || targetType.isBlank()) {
+            return null;
+        }
+
+        String normalized = targetType.trim().toUpperCase();
+        if (!VALID_TARGET_TYPES.contains(normalized)) {
+            throw new IllegalArgumentException("Tipe laporan tidak valid");
+        }
+        return normalized;
     }
 
     @Transactional

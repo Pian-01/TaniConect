@@ -5,6 +5,7 @@ import com.taniconnect.backend.dto.ReportResponse;
 import com.taniconnect.backend.dto.UpdateReportStatusRequest;
 import com.taniconnect.backend.service.ReportService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +41,20 @@ public class ReportController {
     public List<ReportResponse> getAllReports(
             @RequestParam(required = false) String status) {
         return reportService.getAllReports(status);
+    }
+
+    /**
+     * Paginated admin endpoint. The original /admin endpoint remains available
+     * to avoid breaking existing clients.
+     */
+    @GetMapping("/admin/page")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Page<ReportResponse> getAdminReports(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String targetType,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return reportService.getAdminReports(status, targetType, page, size);
     }
 
     @PatchMapping("/{id}/status")
