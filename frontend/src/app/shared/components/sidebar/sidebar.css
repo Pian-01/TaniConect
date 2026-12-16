@@ -5,8 +5,11 @@
   top: 0;
   left: 0;
   z-index: 100;
-  background: #ffffff;
-  border-right: 1px solid #eef2f0;
+  background:
+    radial-gradient(circle at 0% 100%, rgba(46, 139, 74, 0.10), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f4faf6 60%, #e9f5ed 100%);
+  border-right: 1px solid #e0eee4;
+  box-shadow: 2px 0 14px rgba(20, 83, 45, 0.04);
   display: flex;
   flex-direction: column;
   padding: 20px 14px;
@@ -30,21 +33,22 @@
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.3px;
+  background: linear-gradient(90deg, #0f3d1e, #2e8b4a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.brand-tani {
-  color: #165b25;
-}
-
+.brand-tani,
 .brand-connect {
-  color: #2e7d32;
+  color: inherit;
 }
 
 .menu-section-label {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #94a3b8;
+  color: #5f7a68;
   padding: 0 12px 8px;
   text-transform: uppercase;
 }
@@ -62,22 +66,26 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  color: #475569;
+  color: #2c4636;
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease;
 }
 
 .menu-item:hover {
-  background: #f5f9f6;
-  color: #165b25;
+  background: #edf7f0;
+  color: #0f3d1e;
+  transform: translateX(3px);
 }
 
 .menu-item.active {
-  background: #eaf4ec;
-  color: #165b25;
+  background: linear-gradient(90deg, #ffffff, #f1faf4);
+  color: #0f3d1e;
   font-weight: 700;
+  box-shadow:
+    inset 4px 0 0 #1a6b30,
+    0 4px 10px rgba(20, 83, 45, 0.12);
 }
 
 .menu-item .icon {
@@ -88,10 +96,10 @@
 
 .badge-amber {
   margin-left: auto;
-  background: #f59e0b;
-  color: #ffffff;
+  background: linear-gradient(135deg, #ffb938, #f08a00);
+  color: #3a2300;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -102,7 +110,7 @@
   flex-direction: column;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(20, 83, 45, 0.1);
 }
 
 .user-profile-mini {
@@ -111,19 +119,20 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: 12px;
-  transition: background 0.15s;
+  transition: background 0.2s ease;
 }
 
 .user-profile-mini:hover {
-  background: #f8faf9;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .avatar-box {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #e2f1e6;
-  color: #165b25;
+  background: linear-gradient(135deg, #2bb257, #14532d);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(20, 83, 45, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -143,10 +152,10 @@
 .user-info .name {
   font-size: 13px;
   font-weight: 700;
-  color: #1e293b;
+  color: #14301d;
 }
 
 .user-info .role {
   font-size: 11.5px;
-  color: #64748b;
+  color: #4f6a58;
 }
