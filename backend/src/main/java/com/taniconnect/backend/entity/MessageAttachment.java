@@ -9,7 +9,8 @@ public class MessageAttachment {
  @Column(name="file_name") private String fileName;
  @Column(name="file_type") private String fileType;
  @Column(name="file_size") private Long fileSize;
- @Column(name="created_at",insertable=false,updatable=false) private LocalDateTime createdAt;
+ @Column(name="created_at",nullable=false,updatable=false) private LocalDateTime createdAt;
+ @PrePersist protected void onCreate(){if(createdAt==null)createdAt=LocalDateTime.now();}
  public Long getId(){return id;} public Long getMessageId(){return messageId;} public String getFileUrl(){return fileUrl;}
  public String getFileName(){return fileName;} public String getFileType(){return fileType;} public Long getFileSize(){return fileSize;}
  public void setMessageId(Long v){messageId=v;} public void setFileUrl(String v){fileUrl=v;}
