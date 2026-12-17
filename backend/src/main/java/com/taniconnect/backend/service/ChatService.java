@@ -177,7 +177,10 @@ public class ChatService {
         m.setMessageType(fileType.startsWith("image/")?"IMAGE":"FILE");
         m.setUpdatedAt(LocalDateTime.now());
         messages.save(m);
-        return attachmentResponse(attachments.save(a));
+        MessageAttachment saved=attachments.save(a);
+        publishAfterCommit("/topic/conversations/"+m.getConversationId(),
+                Map.of("event","ATTACHMENT_ADDED","attachment",attachmentResponse(saved)));
+        return attachmentResponse(saved);
     }
 
     @Transactional(readOnly=true)
