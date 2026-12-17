@@ -12,6 +12,7 @@ import com.taniconnect.backend.repository.PostMediaRepository;
 import com.taniconnect.backend.repository.PostRepository;
 import com.taniconnect.backend.repository.PostShareRepository;
 import com.taniconnect.backend.repository.UserRepository;
+import com.taniconnect.backend.repository.FollowRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +36,8 @@ public class PostService {
     private final PostCommentRepository postCommentRepository;
     private final PostMediaRepository postMediaRepository;
     private final PostShareRepository postShareRepository;
+    private final FollowRepository followRepository;
+    private final NotificationService notificationService;
 
     public PostService(
             PostRepository postRepository,
@@ -42,7 +45,9 @@ public class PostService {
             PostLikeRepository postLikeRepository,
             PostCommentRepository postCommentRepository,
             PostMediaRepository postMediaRepository,
-            PostShareRepository postShareRepository
+            PostShareRepository postShareRepository,
+            FollowRepository followRepository,
+            NotificationService notificationService
     ) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
@@ -50,6 +55,8 @@ public class PostService {
         this.postCommentRepository = postCommentRepository;
         this.postMediaRepository = postMediaRepository;
         this.postShareRepository = postShareRepository;
+        this.followRepository = followRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -63,6 +70,17 @@ public class PostService {
         post.setPostType(request.postType());
 
         Post savedPost = postRepository.save(post);
+
+        followRepository.findByFollowingIdOrderByCreatedAtDesc(user.getId())
+                .forEach(follow -> notificationService.createNotification(
+                        follow.getFollower().getId(),
+                        "Postingan baru",
+                        user.getUsername() + " membuat postingan baru.",
+                        "NEW_POST",
+                        savedPost.getId(),
+                        "POST"
+                ));
+
         return toResponse(savedPost, user.getId());
     }
 
