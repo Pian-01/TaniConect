@@ -12,7 +12,8 @@ public class ProductReview {
     @Column(name="reviewee_id", nullable=false) private Long revieweeId;
     @Column(nullable=false) private Short rating;
     @Column(columnDefinition="TEXT") private String comment;
-    @Column(name="created_at", insertable=false, updatable=false) private LocalDateTime createdAt;
+    @Column(name="created_at", nullable=false, updatable=false) private LocalDateTime createdAt;
+    @PrePersist protected void onCreate() { if (createdAt == null) createdAt = LocalDateTime.now(); }
     public Long getId(){return id;} public Long getOrderId(){return orderId;}
     public Long getReviewerId(){return reviewerId;} public Long getRevieweeId(){return revieweeId;}
     public Short getRating(){return rating;} public String getComment(){return comment;}
