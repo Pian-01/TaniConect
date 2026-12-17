@@ -175,8 +175,8 @@ public class TransactionService {
         if (request.getBuyerId().equals(farmer.getId())) {
             throw new IllegalArgumentException("Kamu tidak dapat menawarkan produk pada permintaan sendiri");
         }
-        if (input.quantity().compareTo(request.getQuantity()) > 0) {
-            throw new IllegalArgumentException("Jumlah penawaran tidak boleh melebihi jumlah permintaan");
+        if (input.quantity().compareTo(request.getQuantity()) != 0) {
+            throw new IllegalArgumentException("Jumlah penawaran harus sama dengan jumlah yang diminta");
         }
         validateText(input.message(), 5000, "Pesan maksimal 5000 karakter");
 
@@ -201,6 +201,64 @@ public class TransactionService {
                 "PURCHASE_REQUEST"
         );
         return toResponse(saved);
+    }
+
+    @Transactional
+    public PurchaseRequestResponse cancelRequest(String username, Long requestId) {
+        User buyer = getUser(username);
+        requireRole(buyer, "BUYER");
+        PurchaseRequest request = requestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
+
+        if (!request.getBuyerId().equals(buyer.getId())) {
+            throw new IllegalArgumentException("Hanya pembuat permintaan yang dapat membatalkan");
+        }
+        if (!"OPEN".equals(request.getStatus())) {
+            throw new IllegalArgumentException("Hanya permintaan berstatus OPEN yang dapat dibatalkan");
+        }
+
+        request.setStatus("CANCELLED");
+        requestRepository.save(request);
+
+        List<PurchaseRequestOffer> offers = offerRepository.findByRequestIdOrderByCreatedAtDesc(requestId);
+        for (PurchaseRequestOffer offer : offers) {
+            if ("PENDING".equals(offer.getStatus())) {
+                offer.setStatus("REJECTED");
+                notificationService.createNotification(
+                        offer.getFarmerId(),
+                        "Permintaan dibatalkan",
+                        "Permintaan pembelian #" + requestId + " telah dibatalkan oleh pembeli.",
+                        "REQUEST_CANCELLED",
+                        requestId,
+                        "PURCHASE_REQUEST"
+                );
+            }
+        }
+        offerRepository.saveAll(offers);
+        return toResponse(request);
+    }
+
+    @Transactional
+    public PurchaseRequestOfferResponse withdrawOffer(String username, Long requestId, Long offerId) {
+        User farmer = getUser(username);
+        requireRole(farmer, "FARMER");
+        PurchaseRequest request = requestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
+        if (!"OPEN".equals(request.getStatus())) {
+            throw new IllegalArgumentException("Penawaran hanya dapat ditarik saat permintaan masih OPEN");
+        }
+
+        PurchaseRequestOffer offer = offerRepository.findByIdAndRequestId(offerId, requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Penawaran tidak ditemukan"));
+        if (!offer.getFarmerId().equals(farmer.getId())) {
+            throw new IllegalArgumentException("Kamu hanya dapat menarik penawaran milik sendiri");
+        }
+        if (!"PENDING".equals(offer.getStatus())) {
+            throw new IllegalArgumentException("Hanya penawaran PENDING yang dapat ditarik");
+        }
+
+        offer.setStatus("WITHDRAWN");
+        return toResponse(offerRepository.save(offer));
     }
 
     @Transactional(readOnly = true)
