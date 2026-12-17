@@ -26,4 +26,16 @@ public class RoleTestController {
     public String adminAccess() {
         return "Akses ADMIN berhasil";
     }
+
+    @GetMapping("/admin-check")
+@PreAuthorize("hasAuthority('ROLE_ADMIN')")
+public String adminAuthorityCheck() {
+    return "ADMIN AUTHORITY OK";
+}
+
+@GetMapping("/admin-role-check")
+@PreAuthorize("hasRole('ADMIN')")
+public String adminRoleCheck() {
+    return "ADMIN ROLE OK";
+}
 }

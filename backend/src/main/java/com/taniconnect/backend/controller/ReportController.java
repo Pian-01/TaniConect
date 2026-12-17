@@ -36,12 +36,16 @@ public class ReportController {
         return reportService.getMyReports(authentication.getName());
     }
 
-    @GetMapping("/admin")
-    @PreAuthorize("hasRole('ADMIN')")
-    public List<ReportResponse> getAllReports(
-            @RequestParam(required = false) String status) {
-        return reportService.getAllReports(status);
-    }
+   @GetMapping("/admin")
+@PreAuthorize("hasRole('ADMIN')")
+public List<ReportResponse> getAllReports(Authentication authentication,
+        @RequestParam(required = false) String status) {
+
+    System.out.println("REPORT AUTH: " + authentication);
+    System.out.println("REPORT AUTHORITIES: " + authentication.getAuthorities());
+
+    return reportService.getAllReports(status);
+}
 
     /**
      * Paginated admin endpoint. The original /admin endpoint remains available

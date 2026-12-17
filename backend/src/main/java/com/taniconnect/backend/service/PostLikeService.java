@@ -16,15 +16,18 @@ public class PostLikeService {
     private final PostLikeRepository postLikeRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public PostLikeService(
             PostLikeRepository postLikeRepository,
             PostRepository postRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NotificationService notificationService
     ) {
         this.postLikeRepository = postLikeRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -48,6 +51,18 @@ public class PostLikeService {
         postLike.setUser(user);
 
         postLikeRepository.save(postLike);
+
+        User postOwner = post.getUser();
+        if (!postOwner.getId().equals(user.getId())) {
+            notificationService.createNotification(
+                    postOwner.getId(),
+                    "Postingan disukai",
+                    user.getUsername() + " menyukai postingan Anda.",
+                    "NEW_LIKE",
+                    post.getId(),
+                    "POST"
+            );
+        }
 
         return "Post berhasil disukai";
     }
