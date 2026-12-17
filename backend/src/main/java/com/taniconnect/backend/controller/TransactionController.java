@@ -1,0 +1,73 @@
+package com.taniconnect.backend.controller;
+
+import com.taniconnect.backend.dto.*;
+import com.taniconnect.backend.service.TransactionService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/transactions")
+public class TransactionController {
+    private final TransactionService transactionService;
+
+    public TransactionController(TransactionService transactionService) {
+        this.transactionService = transactionService;
+    }
+
+    @PostMapping("/requests")
+    public ResponseEntity<PurchaseRequestResponse> createRequest(
+            Authentication authentication,
+            @Valid @RequestBody PurchaseRequestCreateRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(transactionService.createRequest(authentication.getName(), request));
+    }
+
+    @GetMapping("/requests/open")
+    public List<PurchaseRequestResponse> getOpenRequests() {
+        return transactionService.getOpenRequests();
+    }
+
+    @GetMapping("/requests/mine")
+    public List<PurchaseRequestResponse> getMyRequests(Authentication authentication) {
+        return transactionService.getMyRequests(authentication.getName());
+    }
+
+    @PostMapping("/requests/{requestId}/offers")
+    public ResponseEntity<PurchaseRequestOfferResponse> createOffer(
+            Authentication authentication,
+            @PathVariable Long requestId,
+            @Valid @RequestBody PurchaseRequestOfferCreateRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                transactionService.createOffer(authentication.getName(), requestId, request)
+        );
+    }
+
+    @GetMapping("/requests/{requestId}/offers")
+    public List<PurchaseRequestOfferResponse> getOffers(
+            Authentication authentication,
+            @PathVariable Long requestId
+    ) {
+        return transactionService.getOffers(authentication.getName(), requestId);
+    }
+
+    @PostMapping("/requests/{requestId}/offers/{offerId}/accept")
+    public TransactionOrderResponse acceptOffer(
+            Authentication authentication,
+            @PathVariable Long requestId,
+            @PathVariable Long offerId
+    ) {
+        return transactionService.acceptOffer(authentication.getName(), requestId, offerId);
+    }
+
+    @GetMapping("/orders/mine")
+    public List<TransactionOrderResponse> getMyOrders(Authentication authentication) {
+        return transactionService.getMyOrders(authentication.getName());
+    }
+}
