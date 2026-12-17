@@ -53,4 +53,18 @@ public class ChatController {
     public List<CallSessionResponse> callHistory(Authentication auth,@PathVariable Long conversationId){
         return chatService.callHistory(auth.getName(),conversationId);
     }
+
+    @PostMapping("/conversations/group")
+    public ResponseEntity<ConversationResponse> createGroup(Authentication auth,@Valid @RequestBody GroupConversationRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(chatService.createGroup(auth.getName(),request.participantIds()));
+    }
+    @PatchMapping("/messages/{messageId}")
+    public MessageResponse editMessage(Authentication auth,@PathVariable Long messageId,@Valid @RequestBody EditMessageRequest request){
+        return chatService.editMessage(auth.getName(),messageId,request.content());
+    }
+    @PostMapping("/admin/messages/{messageId}/moderation")
+    public ResponseEntity<Void> moderateMessage(Authentication auth,@PathVariable Long messageId,@Valid @RequestBody ModerateMessageRequest request){
+        chatService.moderateMessage(auth.getName(),messageId,request.action(),request.reason());
+        return ResponseEntity.noContent().build();
+    }
 }
