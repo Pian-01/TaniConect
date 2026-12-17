@@ -4,6 +4,7 @@ import { Router, RouterLink, NavigationEnd } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../services/auth';
+import { NotificationService } from '../../../core/services/notification';
 
 @Component({
   selector: 'app-header',
@@ -14,6 +15,7 @@ import { AuthService } from '../../../services/auth';
 })
 export class Header {
   authService = inject(AuthService);
+  notificationService = inject(NotificationService);
   private router = inject(Router);
 
   private routeTitles: Record<string, string> = {

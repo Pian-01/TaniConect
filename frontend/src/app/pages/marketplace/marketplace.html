@@ -12,7 +12,7 @@
       </button>
 
       @if (authService.activeRole() === 'FARMER') {
-        <button class="btn-sell" (click)="showSellModal.set(true)">
+        <button class="btn-sell" (click)="openSellModal()">
           + Jual Produk
         </button>
       }
@@ -62,6 +62,23 @@
           <img [src]="item.image_url" [alt]="item.title" />
           <span class="badge-category">{{ item.category_name }}</span>
           <span class="badge-stock">Stok: {{ item.stock }} {{ item.unit }}</span>
+
+          @if (canDelete(item)) {
+            <button
+              type="button"
+              class="btn-delete-listing"
+              (click)="askDelete(item, $event)"
+              aria-label="Hapus produk"
+              title="Hapus produk"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+            </button>
+          }
         </div>
 
         <div class="card-body">
@@ -124,6 +141,7 @@
               <div><span>Jumlah</span><strong>{{ order.quantity }} {{ order.unit }}</strong></div>
               <div><span>Metode</span><strong>{{ order.delivery_method === 'DELIVERY' ? 'Diantar Kurir Tani' : 'Ambil di Kebun' }}</strong></div>
               <div><span>Tujuan</span><strong>{{ order.shipping_address }}</strong></div>
+              <div><span>Sisa Stok</span><strong>{{ item.stock }} {{ item.unit }}</strong></div>
               <div class="total-line">
                 <span>Total Pembayaran</span>
                 <strong>Rp {{ order.total_price | number:'1.0-0' }}</strong>
@@ -253,14 +271,43 @@
 
   <!-- MODAL 3: Tambah Produk Jual (Petani) -->
   @if (showSellModal()) {
-    <div class="modal-backdrop" (click)="showSellModal.set(false)">
+    <div class="modal-backdrop" (click)="closeSellModal()">
       <div class="modal-card" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>Jual Hasil Panen Baru</h3>
-          <button class="close-btn" (click)="showSellModal.set(false)">&times;</button>
+          <button class="close-btn" (click)="closeSellModal()">&times;</button>
         </div>
 
         <form (ngSubmit)="submitNewListing()" class="modal-form">
+          <div class="field">
+            <label>Foto Produk</label>
+            <div class="photo-upload">
+              <div class="photo-preview">
+                @if (newImageUrl()) {
+                  <img [src]="newImageUrl()" alt="Pratinjau foto produk" />
+                } @else {
+                  <span>Belum ada foto</span>
+                }
+              </div>
+              <div class="photo-upload-actions">
+                <button type="button" class="btn-pick" (click)="listingPhotoInput.click()">
+                  {{ newImageUrl() ? 'Ganti foto' : 'Pilih foto' }}
+                </button>
+                @if (newImageUrl()) {
+                  <button type="button" class="btn-remove-photo" (click)="newImageUrl.set(null)">Hapus</button>
+                }
+                <small>JPG, PNG, atau WebP. Maks. 8 MB.</small>
+              </div>
+              <input
+                #listingPhotoInput
+                type="file"
+                accept="image/*"
+                hidden
+                (change)="onPickListingPhoto($event)"
+              />
+            </div>
+          </div>
+
           <div class="field">
             <label>Pilih Komoditas</label>
             <select [(ngModel)]="newCommodityId" name="commodityId">
@@ -292,10 +339,32 @@
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-cancel" (click)="showSellModal.set(false)">Batal</button>
+            <button type="button" class="btn-cancel" (click)="closeSellModal()">Batal</button>
             <button type="submit" class="btn-submit">Terbitkan Produk</button>
           </div>
         </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 4: Konfirmasi Hapus Produk -->
+  @if (listingToDelete(); as del) {
+    <div class="modal-backdrop" (click)="cancelDelete()">
+      <div class="modal-card confirm-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Hapus produk ini?</h3>
+          <button class="close-btn" (click)="cancelDelete()">&times;</button>
+        </div>
+
+        <p class="confirm-text">
+          Produk <strong>"{{ del.title }}"</strong> akan dihapus dari marketplace dan tidak
+          bisa dikembalikan. Riwayat pesanan yang sudah dibuat tetap tersimpan.
+        </p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="cancelDelete()">Batal</button>
+          <button type="button" class="btn-danger" (click)="confirmDelete()">Ya, Hapus</button>
+        </div>
       </div>
     </div>
   }

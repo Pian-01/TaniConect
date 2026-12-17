@@ -1,5 +1,10 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect } from '@angular/core';
 import { Category, Commodity, Listing, CommodityPrice, Order } from '../../models/marketplace.model';
+
+const ADDED_KEY = 'taniconnect_listings_added';
+const STOCK_KEY = 'taniconnect_listing_stock';
+const ORDERS_KEY = 'taniconnect_orders';
+const DELETED_KEY = 'taniconnect_listings_deleted';
 
 @Injectable({
   providedIn: 'root'
@@ -191,6 +196,71 @@ export class MarketplaceService {
   readonly commodityPrices = this._commodityPrices.asReadonly();
   readonly orders = this._orders.asReadonly();
 
+  // ID produk bawaan (bukan buatan pengguna)
+  private readonly seedIds = new Set<number>();
+
+  // ID produk bawaan yang sudah dihapus pengguna
+  private readonly _deletedSeedIds = signal<number[]>([]);
+
+  constructor() {
+    this._listings().forEach(l => this.seedIds.add(l.id));
+    this.restoreFromStorage();
+
+    // Simpan otomatis: produk buatan pengguna, stok, dan produk bawaan yang dihapus
+    effect(() => {
+      const list = this._listings();
+      const deleted = this._deletedSeedIds();
+      if (typeof localStorage === 'undefined') return;
+      try {
+        const added = list.filter(l => !this.seedIds.has(l.id));
+        const stockMap: Record<string, number> = {};
+        list.filter(l => this.seedIds.has(l.id)).forEach(l => (stockMap[l.id] = l.stock));
+        localStorage.setItem(ADDED_KEY, JSON.stringify(added));
+        localStorage.setItem(STOCK_KEY, JSON.stringify(stockMap));
+        localStorage.setItem(DELETED_KEY, JSON.stringify(deleted));
+      } catch {
+        console.warn('Data produk tidak bisa disimpan di browser (penyimpanan penuh).');
+      }
+    });
+
+    // Simpan otomatis: riwayat pesanan
+    effect(() => {
+      const orders = this._orders();
+      if (typeof localStorage === 'undefined') return;
+      try {
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      } catch {
+        console.warn('Riwayat pesanan tidak bisa disimpan di browser.');
+      }
+    });
+  }
+
+  private restoreFromStorage(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const added = JSON.parse(localStorage.getItem(ADDED_KEY) ?? '[]') as Listing[];
+      const stockMap = JSON.parse(localStorage.getItem(STOCK_KEY) ?? '{}') as Record<string, number>;
+      const deletedArr = JSON.parse(localStorage.getItem(DELETED_KEY) ?? '[]') as number[];
+      const deleted = new Set(deletedArr);
+
+      this._deletedSeedIds.set(deletedArr);
+      this._listings.update(seed =>
+        [...added, ...seed]
+          .filter(l => !deleted.has(l.id))
+          .map(l =>
+            this.seedIds.has(l.id) && stockMap[l.id] !== undefined
+              ? { ...l, stock: stockMap[l.id] }
+              : l
+          )
+      );
+
+      const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) ?? '[]') as Order[];
+      this._orders.set(orders);
+    } catch {
+      // data rusak: abaikan dan pakai data awal
+    }
+  }
+
   // Computed Signal: Produk Marketplace terfilter
   readonly filteredListings = computed(() => {
     const catId = this.selectedCategoryId();
@@ -227,6 +297,11 @@ export class MarketplaceService {
     return Array.from(new Set(regions));
   });
 
+  // Mengambil data produk terbaru berdasarkan id
+  getListing(id: number): Listing | undefined {
+    return this._listings().find(l => l.id === id);
+  }
+
   // Aksi menambah listing baru (untuk Petani)
   addListing(newListing: Omit<Listing, 'id' | 'created_at' | 'status'>) {
     const nextId = Math.max(0, ...this._listings().map(l => l.id)) + 1;
@@ -237,6 +312,18 @@ export class MarketplaceService {
       created_at: new Date().toISOString().split('T')[0]
     };
     this._listings.update(items => [created, ...items]);
+  }
+
+  // Hapus produk. Hanya pemilik (farmer_id sama) yang boleh menghapus.
+  removeListing(id: number, requesterId: number): boolean {
+    const target = this._listings().find(l => l.id === id);
+    if (!target || target.farmer_id !== requesterId) return false;
+
+    this._listings.update(items => items.filter(l => l.id !== id));
+    if (this.seedIds.has(id)) {
+      this._deletedSeedIds.update(ids => (ids.includes(id) ? ids : [...ids, id]));
+    }
+    return true;
   }
 
   // Aksi menambah laporan harga komoditas baru

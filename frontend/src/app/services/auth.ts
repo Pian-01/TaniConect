@@ -1,5 +1,8 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect } from '@angular/core';
 import { District, FarmerProfile, RoleName, User } from '../models/user.model';
+
+const USER_KEY = 'taniconnect_user';
+const PHOTO_KEY = 'taniconnect_photos';
 
 @Injectable({
   providedIn: 'root',
@@ -54,6 +57,10 @@ export class AuthService {
     updated_at: '2026-11-20T10:30:00Z',
   });
 
+  // Foto profil & sampul (disimpan sebagai data URL)
+  readonly avatarUrl = signal<string | null>(null);
+  readonly coverUrl = signal<string | null>(null);
+
   // Mode role aktif di UI untuk memudahkan pengujian tampilan Petani vs Pembeli
   readonly activeRole = signal<RoleName>('FARMER');
 
@@ -74,12 +81,69 @@ export class AuthService {
       .toUpperCase();
   });
 
+  constructor() {
+    this.restoreFromStorage();
+
+    // Simpan otomatis setiap kali data akun berubah
+    effect(() => {
+      const user = this._currentUser();
+      if (typeof localStorage === 'undefined') return;
+      try {
+        if (user) {
+          localStorage.setItem(USER_KEY, JSON.stringify(user));
+        } else {
+          localStorage.removeItem(USER_KEY);
+        }
+      } catch {
+        console.warn('Data akun tidak bisa disimpan di browser.');
+      }
+    });
+
+    // Simpan otomatis setiap kali foto berubah
+    effect(() => {
+      const photos = { avatar: this.avatarUrl(), cover: this.coverUrl() };
+      if (typeof localStorage === 'undefined') return;
+      try {
+        localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
+      } catch {
+        console.warn('Foto tidak bisa disimpan di browser (penyimpanan penuh).');
+      }
+    });
+  }
+
+  private restoreFromStorage(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const savedUser = localStorage.getItem(USER_KEY);
+      if (savedUser) {
+        this._currentUser.set(JSON.parse(savedUser));
+      }
+      const savedPhotos = localStorage.getItem(PHOTO_KEY);
+      if (savedPhotos) {
+        const { avatar, cover } = JSON.parse(savedPhotos);
+        this.avatarUrl.set(avatar ?? null);
+        this.coverUrl.set(cover ?? null);
+      }
+    } catch {
+      // data rusak: abaikan dan pakai data awal
+    }
+  }
+
   // Ganti role aktif sementara di tampilan (FARMER <-> BUYER)
   switchActiveRole(role: RoleName): void {
     const user = this._currentUser();
     if (user && user.roles.includes(role)) {
       this.activeRole.set(role);
     }
+  }
+
+  // Foto profil & sampul
+  setAvatar(dataUrl: string | null): void {
+    this.avatarUrl.set(dataUrl);
+  }
+
+  setCover(dataUrl: string | null): void {
+    this.coverUrl.set(dataUrl);
   }
 
   // Update data dasar akun (Tabel 2.1: users)

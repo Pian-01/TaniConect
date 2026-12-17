@@ -1,20 +1,7 @@
 <aside class="sidebar">
   <!-- Logo & Teks TaniConnect TETAP seperti sebelumnya -->
   <div class="logo-container">
-    <svg class="brand-logo" viewBox="0 0 36 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Daun kiri kecil -->
-      <path d="M13 24C7.5 23.5 3.5 18.5 4 12.5C9.5 13 13.5 17.5 13 24Z" fill="#2E7D32"/>
-      <path d="M13 24C10 19.5 7 16.5 4 12.5" stroke="#81C784" stroke-width="1.2" stroke-linecap="round"/>
-      <!-- Daun atas besar -->
-      <path d="M14.5 21.5C13.5 13.5 18.5 6 26.5 4.5C27.5 12.5 22.5 20 14.5 21.5Z" fill="#388E3C"/>
-      <path d="M14.5 21.5C18.5 15.5 22.5 10.5 26.5 4.5" stroke="#A5D6A7" stroke-width="1.3" stroke-linecap="round"/>
-      <!-- Daun kanan bawah -->
-      <path d="M15 27.5C16.5 21 22.5 16.5 29.5 17C28 23.5 22 28 15 27.5Z" fill="#1B5E20"/>
-      <path d="M15 27.5C20 24 24.5 20.5 29.5 17" stroke="#66BB6A" stroke-width="1.2" stroke-linecap="round"/>
-    </svg>
-    <h2 class="brand-text">
-      <span class="brand-tani">Tani</span><span class="brand-connect">Connect</span>
-    </h2>
+    <img class="brand-logo-img" src="/images/logo-taniconnect.png" alt="TaniConnect" />
   </div>
 
   <div class="menu-section-label">RUANG TANI</div>
@@ -74,13 +61,17 @@
   <!-- Bagian Bawah Sidebar -->
   <div class="sidebar-bottom">
     <nav class="secondary-menu">
-      <a routerLink="/notifikasi" routerLinkActive="active" class="menu-item">
+            <a routerLink="/notifikasi" routerLinkActive="active" class="menu-item">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
           <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
         </svg>
         <span>Notifikasi</span>
-        <span class="badge-amber">3</span>
+        @if (notificationService.unreadCount() > 0) {
+          <span class="badge-amber">
+            {{ notificationService.unreadCount() > 9 ? '9+' : notificationService.unreadCount() }}
+          </span>
+        }
       </a>
 
       <a routerLink="/pengaturan" routerLinkActive="active" class="menu-item">
@@ -93,11 +84,15 @@
     </nav>
 
     <div class="user-profile-mini" routerLink="/profil" style="cursor: pointer;">
-      <div class="avatar-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
+        <div class="avatar-box">
+           @if (authService.avatarUrl()) {
+          <img class="avatar-img" [src]="authService.avatarUrl()" alt="" />
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        }
       </div>
       <div class="user-info">
         <span class="name">{{ authService.currentUser()?.name || 'Alfian Ishaq' }}</span>
