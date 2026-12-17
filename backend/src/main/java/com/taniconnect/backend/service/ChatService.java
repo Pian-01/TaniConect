@@ -154,8 +154,14 @@ public class ChatService {
         Message m=messages.findById(messageId).orElseThrow(()->new IllegalArgumentException("Pesan tidak ditemukan"));
         requireParticipant(m.getConversationId(),u.getId());
         if(!m.getSenderId().equals(u.getId())) throw new IllegalArgumentException("Lampiran hanya dapat ditambahkan oleh pengirim");
+        if(input.fileSize()!=null && input.fileSize()>25L*1024*1024)
+            throw new IllegalArgumentException("Ukuran lampiran maksimal 25 MB");
         MessageAttachment a=new MessageAttachment(); a.setMessageId(messageId); a.setFileUrl(input.fileUrl());
         a.setFileName(input.fileName()); a.setFileType(input.fileType()); a.setFileSize(input.fileSize());
+        String fileType=input.fileType()==null?"":input.fileType().toLowerCase();
+        m.setMessageType(fileType.startsWith("image/")?"IMAGE":"FILE");
+        m.setUpdatedAt(LocalDateTime.now());
+        messages.save(m);
         return attachmentResponse(attachments.save(a));
     }
 
