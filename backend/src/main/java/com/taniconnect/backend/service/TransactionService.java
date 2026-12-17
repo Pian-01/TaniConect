@@ -123,7 +123,8 @@ public class TransactionService {
     public TransactionOrderResponse acceptOffer(String username, Long requestId, Long offerId) {
         User buyer = getUser(username);
         requireRole(buyer, "BUYER");
-        PurchaseRequest request = getRequest(requestId);
+        PurchaseRequest request = requestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
 
         if (!request.getBuyerId().equals(buyer.getId())) {
             throw new IllegalArgumentException("Hanya pembuat permintaan yang dapat menerima penawaran");
@@ -197,6 +198,71 @@ public class TransactionService {
                 Comparator.nullsLast(Comparator.reverseOrder())
         ));
         return result;
+    }
+
+
+    @Transactional(readOnly = true)
+    public TransactionOrderDetailResponse getOrderDetail(String username, Long orderId) {
+        User user = getUser(username);
+        TransactionOrder order = getOrder(orderId);
+        if (!order.getBuyerId().equals(user.getId()) && !order.getSellerId().equals(user.getId())) {
+            throw new IllegalArgumentException("Kamu tidak memiliki akses ke pesanan ini");
+        }
+        List<OrderItemResponse> items = orderItemRepository.findByOrderId(orderId).stream()
+                .map(item -> new OrderItemResponse(
+                        item.getId(), item.getListingId(), item.getCommodityId(),
+                        item.getQuantity(), item.getUnit(), item.getPriceSnapshot(), item.getSubtotal()
+                )).toList();
+        return new TransactionOrderDetailResponse(toResponse(order), items);
+    }
+
+    @Transactional
+    public TransactionOrderResponse updateOrderStatus(String username, Long orderId, String newStatus) {
+        User user = getUser(username);
+        TransactionOrder order = getOrder(orderId);
+        boolean isBuyer = order.getBuyerId().equals(user.getId());
+        boolean isSeller = order.getSellerId().equals(user.getId());
+        if (!isBuyer && !isSeller) {
+            throw new IllegalArgumentException("Kamu tidak memiliki akses ke pesanan ini");
+        }
+
+        String current = order.getStatus();
+        boolean allowed = false;
+        if (isSeller && "PENDING".equals(current) && "CONFIRMED".equals(newStatus)) allowed = true;
+        if (isSeller && "CONFIRMED".equals(current) && "PROCESSING".equals(newStatus)) allowed = true;
+        if (isSeller && "PROCESSING".equals(current) && "SHIPPED".equals(newStatus)) allowed = true;
+        if (isBuyer && "SHIPPED".equals(current) && "COMPLETED".equals(newStatus)) allowed = true;
+        if ((isBuyer || isSeller) && ("PENDING".equals(current) || "CONFIRMED".equals(current))
+                && "CANCELLED".equals(newStatus)) allowed = true;
+        if (!allowed) {
+            throw new IllegalArgumentException("Perubahan status pesanan tidak diizinkan: " + current + " -> " + newStatus);
+        }
+
+        order.setStatus(newStatus);
+        TransactionOrder saved = orderRepository.save(order);
+
+        if ("COMPLETED".equals(newStatus) && order.getRequestId() != null) {
+            PurchaseRequest request = requestRepository.findByIdForUpdate(order.getRequestId())
+                    .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
+            request.setStatus("FULFILLED");
+            requestRepository.save(request);
+        }
+
+        Long recipientId = isBuyer ? order.getSellerId() : order.getBuyerId();
+        notificationService.createNotification(
+                recipientId,
+                "Status pesanan diperbarui",
+                "Pesanan #" + order.getId() + " berubah menjadi " + newStatus + ".",
+                "ORDER_STATUS",
+                order.getId(),
+                "ORDER"
+        );
+        return toResponse(saved);
+    }
+
+    private TransactionOrder getOrder(Long id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Pesanan tidak ditemukan"));
     }
 
     private User getUser(String username) {
