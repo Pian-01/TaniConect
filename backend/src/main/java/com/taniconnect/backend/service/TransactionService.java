@@ -113,7 +113,8 @@ public class TransactionService {
     @Transactional
     public ProductReviewResponse createProductReview(String username, Long orderId, ProductReviewCreateRequest input) {
         User buyer = getUser(username);
-        TransactionOrder order = getOrder(orderId);
+        TransactionOrder order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Pesanan tidak ditemukan"));
         if (!order.getBuyerId().equals(buyer.getId())) {
             throw new IllegalArgumentException("Hanya pembeli pada pesanan ini yang dapat memberi ulasan");
         }
