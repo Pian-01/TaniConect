@@ -185,6 +185,8 @@ public class ChatService {
         boolean valid=("RINGING".equals(current)&&("ONGOING".equals(status)||"REJECTED".equals(status)||"CANCELLED".equals(status)))
                 ||("ONGOING".equals(current)&&"COMPLETED".equals(status));
         if(!valid) throw new IllegalArgumentException("Transisi status panggilan tidak valid");
+        if(("ONGOING".equals(status)||"REJECTED".equals(status)) && call.getInitiatorId().equals(actor.getId()))
+            throw new IllegalArgumentException("Hanya penerima panggilan yang dapat menerima atau menolak");
         if("CANCELLED".equals(status)&&!call.getInitiatorId().equals(actor.getId()))
             throw new IllegalArgumentException("Hanya pemanggil yang dapat membatalkan panggilan");
         call.setStatus(status);
@@ -208,5 +210,5 @@ public class ChatService {
     private ConversationResponse conversationResponse(Conversation c){return new ConversationResponse(c.getId(),c.getConversationType(),participants.findByConversationId(c.getId()).stream().map(ConversationParticipant::getUserId).toList(),c.getCreatedAt());}
     private MessageResponse messageResponse(Message m){return new MessageResponse(m.getId(),m.getConversationId(),m.getSenderId(),m.getContent(),m.getMessageType(),m.getCreatedAt());}
     private AttachmentResponse attachmentResponse(MessageAttachment a){return new AttachmentResponse(a.getId(),a.getMessageId(),a.getFileUrl(),a.getFileName(),a.getFileType(),a.getFileSize(),a.getCreatedAt());}
-    private CallSessionResponse callResponse(CallSession c){return new CallSessionResponse(c.getId(),c.getConversationId(),c.getInitiatorId(),c.getCallType(),c.getStatus(),null);}
+    private CallSessionResponse callResponse(CallSession c){return new CallSessionResponse(c.getId(),c.getConversationId(),c.getInitiatorId(),c.getCallType(),c.getStatus(),c.getCreatedAt());}
 }
