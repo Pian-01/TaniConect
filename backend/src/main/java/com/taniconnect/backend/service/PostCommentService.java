@@ -29,15 +29,18 @@ public class PostCommentService {
     private final PostCommentRepository commentRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public PostCommentService(
             PostCommentRepository commentRepository,
             PostRepository postRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NotificationService notificationService
     ) {
         this.commentRepository = commentRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -104,6 +107,30 @@ public class PostCommentService {
         comment.setContent(request.content());
 
         PostComment savedComment = commentRepository.save(comment);
+
+        // Balasan memberi tahu penulis komentar induk; komentar utama memberi tahu pemilik post.
+        User recipient = parentComment != null
+                ? parentComment.getUser()
+                : post.getUser();
+
+        if (!recipient.getId().equals(user.getId())) {
+            String actor = user.getUsername();
+            String title = parentComment != null
+                    ? "Balasan komentar baru"
+                    : "Komentar baru";
+            String message = parentComment != null
+                    ? actor + " membalas komentar Anda."
+                    : actor + " mengomentari postingan Anda.";
+
+            notificationService.createNotification(
+                    recipient.getId(),
+                    title,
+                    message,
+                    parentComment != null ? "COMMENT_REPLY" : "NEW_COMMENT",
+                    savedComment.getId(),
+                    "COMMENT"
+            );
+        }
 
         return toResponse(savedComment, List.of());
     }
