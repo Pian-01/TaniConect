@@ -154,7 +154,51 @@ Call status body:
 { "status": "ONGOING" }
 ```
 
-Call status flow: `RINGING -> ONGOING -> COMPLETED`, or `RINGING -> REJECTED/CANCELLED`. This API manages call sessions and status only. WebRTC offer/answer/ICE signaling and media transport are not implemented yet.
+Call status flow: `RINGING -> ONGOING -> COMPLETED`, or `RINGING -> REJECTED/CANCELLED`.
+
+### WebRTC signaling
+
+After creating a call session, both peers connect to `/ws` using the STOMP JWT authentication described below and subscribe to:
+
+```
+/user/queue/call-signals
+```
+
+Send signaling messages to `/app/chat/calls/{callId}/signal`. The server validates that both sender and target are members of the call conversation, then forwards the signal to the target user's queue. Supported message types:
+
+Offer:
+
+```json
+{
+  "targetUserId": 2,
+  "type": "OFFER",
+  "sdp": "v=0..."
+}
+```
+
+Answer:
+
+```json
+{
+  "targetUserId": 1,
+  "type": "ANSWER",
+  "sdp": "v=0..."
+}
+```
+
+ICE candidate:
+
+```json
+{
+  "targetUserId": 1,
+  "type": "ICE_CANDIDATE",
+  "candidate": "candidate:...",
+  "sdpMid": "0",
+  "sdpMLineIndex": 0
+}
+```
+
+Signaling payloads are forwarded in memory and are not stored in PostgreSQL. The frontend must still implement `RTCPeerConnection`, camera/microphone permissions, and media tracks; media itself is peer-to-peer.
 
 ## Live chat events (STOMP over WebSocket)
 
@@ -220,5 +264,5 @@ Use the REST history endpoint when opening a conversation or reconnecting; WebSo
 
 - Configure allowed WebSocket origins for the deployed frontend instead of the current permissive development setting.
 - Connect an actual file-storage provider for attachment uploads.
-- Implement WebRTC signaling and client-side media handling for audio/video calls.
+- Implement client-side `RTCPeerConnection`, camera/microphone permissions, and media handling for audio/video calls.
 - Integrate a payment provider before changing order payment status.
