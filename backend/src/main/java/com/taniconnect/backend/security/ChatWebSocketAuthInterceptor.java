@@ -24,6 +24,8 @@ import java.util.regex.Pattern;
 public class ChatWebSocketAuthInterceptor implements ChannelInterceptor {
     private static final Pattern CONVERSATION_TOPIC =
             Pattern.compile("^/topic/conversations/(\\d+)$");
+    private static final Pattern CALL_SIGNAL_DESTINATION =
+            Pattern.compile("^/app/chat/calls/(\\d+)/signal$");
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
@@ -55,7 +57,12 @@ public class ChatWebSocketAuthInterceptor implements ChannelInterceptor {
         } else if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             authorizeSubscription(accessor);
         } else if (StompCommand.SEND.equals(accessor.getCommand())) {
-            throw new AccessDeniedException("Kirim pesan melalui REST API yang terautentikasi");
+            Principal principal = accessor.getUser();
+            String destination = accessor.getDestination();
+            if (principal == null || destination == null
+                    || !CALL_SIGNAL_DESTINATION.matcher(destination).matches()) {
+                throw new AccessDeniedException("Destination pengiriman WebSocket tidak diizinkan");
+            }
         }
         return message;
     }
