@@ -149,7 +149,7 @@ public class TransactionService {
                 .forEach(offer -> offer.setStatus("REJECTED"));
         offerRepository.saveAll(otherOffers);
 
-        request.setStatus("FULFILLED");
+        request.setStatus("IN_PROGRESS");
         requestRepository.save(request);
 
         BigDecimal total = accepted.getOfferedPrice().multiply(accepted.getQuantity());
