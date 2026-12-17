@@ -12,7 +12,7 @@ public class CallSession {
  @Column(name="ended_at") private LocalDateTime endedAt;
  @Column(name="created_at",insertable=false,updatable=false) private LocalDateTime createdAt;
  public Long getId(){return id;} public Long getConversationId(){return conversationId;} public Long getInitiatorId(){return initiatorId;}
- public String getCallType(){return callType;} public String getStatus(){return status;}
+ public String getCallType(){return callType;} public String getStatus(){return status;} public LocalDateTime getCreatedAt(){return createdAt;}
  public void setConversationId(Long v){conversationId=v;} public void setInitiatorId(Long v){initiatorId=v;}
  public void setCallType(String v){callType=v;} public void setStatus(String v){status=v;}
  public void setStartedAt(LocalDateTime v){startedAt=v;} public void setEndedAt(LocalDateTime v){endedAt=v;}
