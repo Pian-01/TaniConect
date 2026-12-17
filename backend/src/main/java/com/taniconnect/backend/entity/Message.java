@@ -8,7 +8,7 @@ public class Message {
  @Column(name="sender_id",nullable=false) private Long senderId;
  @Column(columnDefinition="TEXT") private String content;
  @Column(name="message_type",nullable=false) private String messageType="TEXT";
- @Column(name="created_at",insertable=false,updatable=false) private LocalDateTime createdAt;
+ @Column(name="created_at",nullable=false,updatable=false) private LocalDateTime createdAt;
  @Column(name="updated_at") private LocalDateTime updatedAt;
  @Column(name="deleted_at") private LocalDateTime deletedAt;
  public Long getId(){return id;} public Long getConversationId(){return conversationId;} public Long getSenderId(){return senderId;}
