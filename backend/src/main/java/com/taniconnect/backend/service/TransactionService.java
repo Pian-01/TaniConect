@@ -39,6 +39,7 @@ public class TransactionService {
     @Transactional
     public PurchaseRequestResponse createRequest(String username, PurchaseRequestCreateRequest input) {
         User buyer = getUser(username);
+        requireRole(buyer, "BUYER");
         validateText(input.description(), 5000, "Deskripsi maksimal 5000 karakter");
 
         PurchaseRequest request = new PurchaseRequest();
@@ -69,6 +70,7 @@ public class TransactionService {
             String username, Long requestId, PurchaseRequestOfferCreateRequest input
     ) {
         User farmer = getUser(username);
+        requireRole(farmer, "FARMER");
         PurchaseRequest request = getRequest(requestId);
 
         if (!"OPEN".equals(request.getStatus())) {
@@ -108,6 +110,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public List<PurchaseRequestOfferResponse> getOffers(String username, Long requestId) {
         User buyer = getUser(username);
+        requireRole(buyer, "BUYER");
         PurchaseRequest request = getRequest(requestId);
         if (!request.getBuyerId().equals(buyer.getId())) {
             throw new IllegalArgumentException("Hanya pembuat permintaan yang dapat melihat penawaran");
@@ -119,6 +122,7 @@ public class TransactionService {
     @Transactional
     public TransactionOrderResponse acceptOffer(String username, Long requestId, Long offerId) {
         User buyer = getUser(username);
+        requireRole(buyer, "BUYER");
         PurchaseRequest request = getRequest(requestId);
 
         if (!request.getBuyerId().equals(buyer.getId())) {
@@ -198,6 +202,14 @@ public class TransactionService {
     private User getUser(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User tidak ditemukan"));
+    }
+
+    private void requireRole(User user, String expectedRole) {
+        boolean allowed = user.getUserRoles().stream()
+                .anyMatch(userRole -> expectedRole.equalsIgnoreCase(userRole.getRole().getName()));
+        if (!allowed) {
+            throw new IllegalArgumentException("Fitur ini hanya dapat digunakan oleh role " + expectedRole);
+        }
     }
 
     private PurchaseRequest getRequest(Long id) {
