@@ -10,7 +10,8 @@ public class CallSession {
  @Column(nullable=false) private String status="RINGING";
  @Column(name="started_at") private LocalDateTime startedAt;
  @Column(name="ended_at") private LocalDateTime endedAt;
- @Column(name="created_at",insertable=false,updatable=false) private LocalDateTime createdAt;
+ @Column(name="created_at",nullable=false,updatable=false) private LocalDateTime createdAt;
+ @PrePersist protected void onCreate(){if(createdAt==null)createdAt=LocalDateTime.now();}
  public Long getId(){return id;} public Long getConversationId(){return conversationId;} public Long getInitiatorId(){return initiatorId;}
  public String getCallType(){return callType;} public String getStatus(){return status;} public LocalDateTime getCreatedAt(){return createdAt;}
  public void setConversationId(Long v){conversationId=v;} public void setInitiatorId(Long v){initiatorId=v;}
