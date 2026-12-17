@@ -142,6 +142,10 @@ public class ChatService {
         requireParticipant(m.getConversationId(),u.getId());
         if(!m.getSenderId().equals(u.getId())) throw new IllegalArgumentException("Hanya pengirim yang dapat menghapus pesan");
         m.setDeletedAt(LocalDateTime.now()); m.setContent(null); messages.save(m);
+        MessageModerationLog log=new MessageModerationLog();
+        log.setMessageId(m.getId()); log.setAction("DELETED");
+        log.setReason("Pesan dihapus oleh pengirim");
+        moderationLogs.save(log);
     }
 
     @Transactional
