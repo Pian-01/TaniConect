@@ -154,6 +154,7 @@ public class ChatService {
         Message m=messages.findById(messageId).orElseThrow(()->new IllegalArgumentException("Pesan tidak ditemukan"));
         requireParticipant(m.getConversationId(),u.getId());
         if(!m.getSenderId().equals(u.getId())) throw new IllegalArgumentException("Lampiran hanya dapat ditambahkan oleh pengirim");
+        if(m.getDeletedAt()!=null) throw new IllegalArgumentException("Lampiran tidak dapat ditambahkan ke pesan yang dihapus");
         if(input.fileSize()!=null && input.fileSize()>25L*1024*1024)
             throw new IllegalArgumentException("Ukuran lampiran maksimal 25 MB");
         MessageAttachment a=new MessageAttachment(); a.setMessageId(messageId); a.setFileUrl(input.fileUrl());
@@ -189,7 +190,7 @@ public class ChatService {
     @Transactional
     public CallSessionResponse updateCall(String username,Long callId,String status) {
         User actor=user(username);
-        CallSession call=calls.findById(callId).orElseThrow(()->new IllegalArgumentException("Panggilan tidak ditemukan"));
+        CallSession call=calls.findByIdForUpdate(callId).orElseThrow(()->new IllegalArgumentException("Panggilan tidak ditemukan"));
         requireParticipant(call.getConversationId(),actor.getId());
         String current=call.getStatus();
         boolean valid=("RINGING".equals(current)&&("ONGOING".equals(status)||"REJECTED".equals(status)||"CANCELLED".equals(status)))
