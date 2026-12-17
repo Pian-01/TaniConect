@@ -165,7 +165,8 @@ public class TransactionService {
     ) {
         User farmer = getUser(username);
         requireRole(farmer, "FARMER");
-        PurchaseRequest request = getRequest(requestId);
+        PurchaseRequest request = requestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
 
         if (!"OPEN".equals(request.getStatus())) {
             throw new IllegalArgumentException("Permintaan pembelian sudah tidak terbuka");
@@ -313,7 +314,8 @@ public class TransactionService {
     @Transactional
     public TransactionOrderResponse updateOrderStatus(String username, Long orderId, String newStatus) {
         User user = getUser(username);
-        TransactionOrder order = getOrder(orderId);
+        TransactionOrder order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Pesanan tidak ditemukan"));
         boolean isBuyer = order.getBuyerId().equals(user.getId());
         boolean isSeller = order.getSellerId().equals(user.getId());
         if (!isBuyer && !isSeller) {
