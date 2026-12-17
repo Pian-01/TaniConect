@@ -51,6 +51,57 @@ public class ChatService {
         return conversationResponse(c);
     }
 
+
+    @Transactional
+    public ConversationResponse createGroup(String username,List<Long> recipientIds) {
+        User creator=user(username);
+        if(recipientIds==null || recipientIds.size()<2 || recipientIds.size()>20)
+            throw new IllegalArgumentException("Grup harus memiliki 2 sampai 20 anggota tambahan");
+        Set<Long> ids=new LinkedHashSet<>(recipientIds);
+        if(ids.size()!=recipientIds.size() || ids.contains(creator.getId()))
+            throw new IllegalArgumentException("Daftar anggota grup duplikat atau berisi pembuat grup");
+        for(Long id:ids) if(!users.existsById(id)) throw new IllegalArgumentException("User anggota grup tidak ditemukan: "+id);
+        Conversation conversation=new Conversation(); conversation.setConversationType("GROUP");
+        Conversation saved=conversations.save(conversation);
+        addParticipant(saved.getId(),creator.getId());
+        ids.forEach(id->addParticipant(saved.getId(),id));
+        ids.forEach(id->notifications.createNotification(id,"Grup baru","Kamu ditambahkan ke percakapan grup.","NEW_CHAT",saved.getId(),"CONVERSATION"));
+        return conversationResponse(saved);
+    }
+
+    @Transactional
+    public MessageResponse editMessage(String username,Long messageId,String content) {
+        User actor=user(username);
+        Message message=messages.findById(messageId).orElseThrow(()->new IllegalArgumentException("Pesan tidak ditemukan"));
+        requireParticipant(message.getConversationId(),actor.getId());
+        if(!message.getSenderId().equals(actor.getId())) throw new IllegalArgumentException("Hanya pengirim yang dapat mengubah pesan");
+        if(message.getDeletedAt()!=null) throw new IllegalArgumentException("Pesan yang dihapus tidak dapat diubah");
+        if(content==null || content.isBlank() || content.length()>5000) throw new IllegalArgumentException("Pesan wajib diisi dan maksimal 5000 karakter");
+        message.setContent(content.trim()); message.setUpdatedAt(LocalDateTime.now());
+        return messageResponse(messages.save(message));
+    }
+
+    @Transactional
+    public void moderateMessage(String username,Long messageId,String action,String reason) {
+        User moderator=user(username);
+        boolean admin=moderator.getUserRoles().stream().anyMatch(r->"ADMIN".equalsIgnoreCase(r.getRole().getName()));
+        if(!admin) throw new IllegalArgumentException("Hanya ADMIN yang dapat melakukan moderasi");
+        Message message=messages.findById(messageId).orElseThrow(()->new IllegalArgumentException("Pesan tidak ditemukan"));
+        if(!"HIDDEN".equals(action)&&!"RESTORED".equals(action)&&!"DELETED".equals(action))
+            throw new IllegalArgumentException("Aksi moderasi tidak valid");
+        if("HIDDEN".equals(action)||"DELETED".equals(action)) {
+            message.setDeletedAt(LocalDateTime.now());
+            if("DELETED".equals(action)) message.setContent(null);
+        } else {
+            message.setDeletedAt(null);
+        }
+        messages.save(message);
+        MessageModerationLog log=new MessageModerationLog();
+        log.setMessageId(messageId); log.setModeratorId(moderator.getId());
+        log.setAction(action); log.setReason(reason);
+        moderationLogs.save(log);
+    }
+
     @Transactional(readOnly=true)
     public List<ConversationResponse> myConversations(String username) {
         User u=user(username);
