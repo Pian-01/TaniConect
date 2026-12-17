@@ -1,0 +1,7 @@
+package com.taniconnect.backend.repository;
+import com.taniconnect.backend.entity.MessageAttachment;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+public interface MessageAttachmentRepository extends JpaRepository<MessageAttachment,Long> {
+ List<MessageAttachment> findByMessageId(Long messageId);
+}
