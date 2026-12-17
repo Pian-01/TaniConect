@@ -16,7 +16,7 @@ public class ProductReview {
     @PrePersist protected void onCreate() { if (createdAt == null) createdAt = LocalDateTime.now(); }
     public Long getId(){return id;} public Long getOrderId(){return orderId;}
     public Long getReviewerId(){return reviewerId;} public Long getRevieweeId(){return revieweeId;}
-    public Short getRating(){return rating;} public String getComment(){return comment;}
+    public Short getRating(){return rating;} public String getComment(){return comment;} public LocalDateTime getCreatedAt(){return createdAt;}
     public void setOrderId(Long v){orderId=v;} public void setReviewerId(Long v){reviewerId=v;}
     public void setRevieweeId(Long v){revieweeId=v;} public void setRating(Short v){rating=v;}
     public void setComment(String v){comment=v;}
