@@ -49,6 +49,23 @@ public class TransactionController {
         );
     }
 
+    @PatchMapping("/requests/{requestId}/cancel")
+    public PurchaseRequestResponse cancelRequest(
+            Authentication authentication,
+            @PathVariable Long requestId
+    ) {
+        return transactionService.cancelRequest(authentication.getName(), requestId);
+    }
+
+    @PatchMapping("/requests/{requestId}/offers/{offerId}/withdraw")
+    public PurchaseRequestOfferResponse withdrawOffer(
+            Authentication authentication,
+            @PathVariable Long requestId,
+            @PathVariable Long offerId
+    ) {
+        return transactionService.withdrawOffer(authentication.getName(), requestId, offerId);
+    }
+
     @GetMapping("/requests/{requestId}/offers")
     public List<PurchaseRequestOfferResponse> getOffers(
             Authentication authentication,
