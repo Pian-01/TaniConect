@@ -70,4 +70,47 @@ public class TransactionController {
     public List<TransactionOrderResponse> getMyOrders(Authentication authentication) {
         return transactionService.getMyOrders(authentication.getName());
     }
+
+    @PostMapping("/orders/listing")
+    public ResponseEntity<TransactionOrderResponse> createListingOrder(
+            Authentication authentication,
+            @Valid @RequestBody ListingOrderCreateRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                transactionService.createListingOrder(authentication.getName(), request)
+        );
+    }
+
+    @GetMapping("/orders/{orderId}")
+    public TransactionOrderDetailResponse getOrderDetail(
+            Authentication authentication,
+            @PathVariable Long orderId
+    ) {
+        return transactionService.getOrderDetail(authentication.getName(), orderId);
+    }
+
+    @PatchMapping("/orders/{orderId}/status")
+    public TransactionOrderResponse updateOrderStatus(
+            Authentication authentication,
+            @PathVariable Long orderId,
+            @Valid @RequestBody UpdateOrderStatusRequest request
+    ) {
+        return transactionService.updateOrderStatus(authentication.getName(), orderId, request.status());
+    }
+
+    @PostMapping("/orders/{orderId}/reviews")
+    public ResponseEntity<ProductReviewResponse> createProductReview(
+            Authentication authentication,
+            @PathVariable Long orderId,
+            @Valid @RequestBody ProductReviewCreateRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                transactionService.createProductReview(authentication.getName(), orderId, request)
+        );
+    }
+
+    @GetMapping("/sellers/{sellerId}/reviews")
+    public List<ProductReviewResponse> getSellerReviews(@PathVariable Long sellerId) {
+        return transactionService.getReviewsForSeller(sellerId);
+    }
 }
