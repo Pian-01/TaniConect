@@ -4,6 +4,9 @@ import com.taniconnect.backend.dto.*;
 import com.taniconnect.backend.entity.*;
 import com.taniconnect.backend.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -22,14 +25,16 @@ public class ChatService {
     private final CallSessionRepository calls;
     private final UserRepository users;
     private final NotificationService notifications;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public ChatService(ConversationRepository conversations,
             ConversationParticipantRepository participants, MessageRepository messages,
             MessageAttachmentRepository attachments, MessageModerationLogRepository moderationLogs,
-            CallSessionRepository calls, UserRepository users, NotificationService notifications) {
+            CallSessionRepository calls, UserRepository users, NotificationService notifications,
+            SimpMessagingTemplate messagingTemplate) {
         this.conversations=conversations; this.participants=participants; this.messages=messages;
         this.attachments=attachments; this.moderationLogs=moderationLogs; this.calls=calls;
-        this.users=users; this.notifications=notifications;
+        this.users=users; this.notifications=notifications; this.messagingTemplate=messagingTemplate;
     }
 
     @Transactional
@@ -78,7 +83,10 @@ public class ChatService {
         if(message.getDeletedAt()!=null) throw new IllegalArgumentException("Pesan yang dihapus tidak dapat diubah");
         if(content==null || content.isBlank() || content.length()>5000) throw new IllegalArgumentException("Pesan wajib diisi dan maksimal 5000 karakter");
         message.setContent(content.trim()); message.setUpdatedAt(LocalDateTime.now());
-        return messageResponse(messages.save(message));
+        Message saved=messages.save(message);
+        publishAfterCommit("/topic/conversations/"+saved.getConversationId(),
+                Map.of("event","MESSAGE_UPDATED","message",messageResponse(saved)));
+        return messageResponse(saved);
     }
 
     @Transactional
@@ -100,6 +108,8 @@ public class ChatService {
         log.setMessageId(messageId); log.setModeratorId(moderator.getId());
         log.setAction(action); log.setReason(reason);
         moderationLogs.save(log);
+        publishAfterCommit("/topic/conversations/"+message.getConversationId(),
+                Map.of("event","MESSAGE_MODERATED","messageId",message.getId(),"action",action));
     }
 
     @Transactional(readOnly=true)
@@ -117,6 +127,8 @@ public class ChatService {
         Message m=new Message(); m.setConversationId(conversationId); m.setSenderId(sender.getId());
         m.setContent(content.trim()); m.setMessageType("TEXT"); m.setUpdatedAt(LocalDateTime.now());
         Message saved=messages.save(m);
+        publishAfterCommit("/topic/conversations/"+conversationId,
+                Map.of("event","MESSAGE_CREATED","message",messageResponse(saved)));
         if(CONTACT_PATTERN.matcher(content).find()) {
             MessageModerationLog log=new MessageModerationLog(); log.setMessageId(saved.getId());
             log.setAction("FLAGGED"); log.setReason("Pesan terdeteksi mengandung informasi kontak eksternal");
@@ -142,6 +154,8 @@ public class ChatService {
         requireParticipant(m.getConversationId(),u.getId());
         if(!m.getSenderId().equals(u.getId())) throw new IllegalArgumentException("Hanya pengirim yang dapat menghapus pesan");
         m.setDeletedAt(LocalDateTime.now()); m.setContent(null); messages.save(m);
+        publishAfterCommit("/topic/conversations/"+m.getConversationId(),
+                Map.of("event","MESSAGE_DELETED","messageId",m.getId(),"conversationId",m.getConversationId()));
         MessageModerationLog log=new MessageModerationLog();
         log.setMessageId(m.getId()); log.setAction("DELETED");
         log.setReason("Pesan dihapus oleh pengirim");
@@ -181,6 +195,8 @@ public class ChatService {
         CallSession call=new CallSession(); call.setConversationId(conversationId);
         call.setInitiatorId(initiator.getId()); call.setCallType(callType); call.setStatus("RINGING");
         CallSession saved=calls.save(call);
+        publishAfterCommit("/topic/conversations/"+conversationId,
+                Map.of("event","CALL_CREATED","call",callResponse(saved)));
         participants.findByConversationId(conversationId).stream().filter(p->!p.getUserId().equals(initiator.getId()))
                 .forEach(p->notifications.createNotification(p.getUserId(),"Panggilan masuk",
                         "Panggilan "+callType.toLowerCase()+" masuk.","INCOMING_CALL",saved.getId(),"CALL"));
@@ -203,13 +219,27 @@ public class ChatService {
         call.setStatus(status);
         if("ONGOING".equals(status)) call.setStartedAt(LocalDateTime.now());
         if("COMPLETED".equals(status)||"REJECTED".equals(status)||"CANCELLED".equals(status)) call.setEndedAt(LocalDateTime.now());
-        return callResponse(calls.save(call));
+        CallSession saved=calls.save(call);
+        publishAfterCommit("/topic/conversations/"+saved.getConversationId(),
+                Map.of("event","CALL_STATUS_UPDATED","call",callResponse(saved)));
+        return callResponse(saved);
     }
 
     @Transactional(readOnly=true)
     public List<CallSessionResponse> callHistory(String username,Long conversationId) {
         User u=user(username); requireParticipant(conversationId,u.getId());
         return calls.findByConversationIdOrderByCreatedAtDesc(conversationId).stream().map(this::callResponse).toList();
+    }
+
+    private void publishAfterCommit(String destination,Object payload) {
+        Runnable publish=()->messagingTemplate.convertAndSend(destination,payload);
+        if(TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit(){publish.run();}
+            });
+        } else {
+            publish.run();
+        }
     }
 
     private User user(String username){return users.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User tidak ditemukan"));}
