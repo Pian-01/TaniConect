@@ -19,6 +19,8 @@ public class TransactionService {
     private final OrderItemRepository orderItemRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ListingRepository listingRepository;
+    private final ProductReviewRepository productReviewRepository;
 
     public TransactionService(
             PurchaseRequestRepository requestRepository,
@@ -26,7 +28,9 @@ public class TransactionService {
             TransactionOrderRepository orderRepository,
             OrderItemRepository orderItemRepository,
             UserRepository userRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            ListingRepository listingRepository,
+            ProductReviewRepository productReviewRepository
     ) {
         this.requestRepository = requestRepository;
         this.offerRepository = offerRepository;
@@ -34,6 +38,8 @@ public class TransactionService {
         this.orderItemRepository = orderItemRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.listingRepository = listingRepository;
+        this.productReviewRepository = productReviewRepository;
     }
 
     @Transactional
@@ -50,6 +56,94 @@ public class TransactionService {
         request.setTargetPrice(input.targetPrice());
         request.setDescription(input.description() == null ? null : input.description().trim());
         return toResponse(requestRepository.save(request));
+    }
+
+
+    @Transactional
+    public TransactionOrderResponse createListingOrder(String username, ListingOrderCreateRequest input) {
+        User buyer = getUser(username);
+        requireRole(buyer, "BUYER");
+        Listing listing = listingRepository.findByIdForUpdate(input.listingId())
+                .orElseThrow(() -> new IllegalArgumentException("Listing tidak ditemukan"));
+        if (!"AVAILABLE".equals(listing.getStatus())) {
+            throw new IllegalArgumentException("Listing tidak tersedia");
+        }
+        if (listing.getFarmerId().equals(buyer.getId())) {
+            throw new IllegalArgumentException("Kamu tidak dapat membeli listing sendiri");
+        }
+        if (input.quantity().compareTo(listing.getQuantity()) > 0) {
+            throw new IllegalArgumentException("Stok listing tidak mencukupi");
+        }
+
+        BigDecimal total = listing.getPrice().multiply(input.quantity());
+        TransactionOrder order = new TransactionOrder();
+        order.setBuyerId(buyer.getId());
+        order.setSellerId(listing.getFarmerId());
+        order.setOrderSource("LISTING");
+        order.setTotalAmount(total);
+        order.setStatus("PENDING");
+        order.setPaymentStatus("UNPAID");
+        order.setShippingAddress(input.shippingAddress());
+        order.setNotes(input.notes());
+        TransactionOrder saved = orderRepository.save(order);
+
+        OrderItem item = new OrderItem();
+        item.setOrderId(saved.getId());
+        item.setListingId(listing.getId());
+        item.setCommodityId(listing.getCommodityId());
+        item.setQuantity(input.quantity());
+        item.setUnit(listing.getUnit());
+        item.setPriceSnapshot(listing.getPrice());
+        item.setSubtotal(total);
+        orderItemRepository.save(item);
+
+        BigDecimal remaining = listing.getQuantity().subtract(input.quantity());
+        listing.setQuantity(remaining);
+        if (remaining.compareTo(BigDecimal.ZERO) == 0) listing.setStatus("SOLD_OUT");
+        listingRepository.save(listing);
+
+        notificationService.createNotification(
+                listing.getFarmerId(), "Pesanan listing baru",
+                "Listingmu dipesan. Pesanan #" + saved.getId() + " menunggu konfirmasi.",
+                "NEW_ORDER", saved.getId(), "ORDER"
+        );
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public ProductReviewResponse createProductReview(String username, Long orderId, ProductReviewCreateRequest input) {
+        User buyer = getUser(username);
+        TransactionOrder order = getOrder(orderId);
+        if (!order.getBuyerId().equals(buyer.getId())) {
+            throw new IllegalArgumentException("Hanya pembeli pada pesanan ini yang dapat memberi ulasan");
+        }
+        if (!"COMPLETED".equals(order.getStatus())) {
+            throw new IllegalArgumentException("Ulasan hanya dapat diberikan setelah pesanan selesai");
+        }
+        if (productReviewRepository.existsByOrderIdAndReviewerId(orderId, buyer.getId())) {
+            throw new IllegalArgumentException("Kamu sudah memberikan ulasan untuk pesanan ini");
+        }
+        ProductReview review = new ProductReview();
+        review.setOrderId(orderId);
+        review.setReviewerId(buyer.getId());
+        review.setRevieweeId(order.getSellerId());
+        review.setRating(input.rating());
+        review.setComment(input.comment() == null ? null : input.comment().trim());
+        ProductReview saved = productReviewRepository.save(review);
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductReviewResponse> getReviewsForSeller(Long sellerId) {
+        return productReviewRepository.findByRevieweeIdOrderByCreatedAtDesc(sellerId)
+                .stream().map(this::toResponse).toList();
+    }
+
+    private ProductReviewResponse toResponse(ProductReview review) {
+        return new ProductReviewResponse(
+                review.getId(), review.getOrderId(), review.getReviewerId(),
+                review.getRevieweeId(), review.getRating(), review.getComment(), review.getCreatedAt()
+        );
     }
 
     @Transactional(readOnly = true)
