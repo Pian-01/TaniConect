@@ -335,6 +335,26 @@ public class TransactionService {
         order.setStatus(newStatus);
         TransactionOrder saved = orderRepository.save(order);
 
+        if ("CANCELLED".equals(newStatus)) {
+            if ("LISTING".equals(order.getOrderSource())) {
+                for (OrderItem item : orderItemRepository.findByOrderId(orderId)) {
+                    if (item.getListingId() != null) {
+                        Listing listing = listingRepository.findByIdForUpdate(item.getListingId())
+                                .orElseThrow(() -> new IllegalArgumentException("Listing pesanan tidak ditemukan"));
+                        listing.setQuantity(listing.getQuantity().add(item.getQuantity()));
+                        listing.setStatus("AVAILABLE");
+                        listingRepository.save(listing);
+                    }
+                }
+            }
+            if (order.getRequestId() != null) {
+                PurchaseRequest request = requestRepository.findByIdForUpdate(order.getRequestId())
+                        .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
+                request.setStatus("CANCELLED");
+                requestRepository.save(request);
+            }
+        }
+
         if ("COMPLETED".equals(newStatus) && order.getRequestId() != null) {
             PurchaseRequest request = requestRepository.findByIdForUpdate(order.getRequestId())
                     .orElseThrow(() -> new IllegalArgumentException("Permintaan pembelian tidak ditemukan"));
